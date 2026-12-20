@@ -722,8 +722,7 @@ partial class MainForm
         if (!save) UseEntryFont(entryFamily, entrySize);
         int lines = Transfer(key, save, "CardLines", cardLines);
         if (!save) UseCardLines(lines);
-        savedOpen = Transfer(key, save, "SavedOpen", savedOpen);       // the sidebar shows the folders
-        sourcesOpen = Transfer(key, save, "SourcesOpen", sourcesOpen); // and the programs
+        sourcesOpen = Transfer(key, save, "SourcesOpen", sourcesOpen); // the sidebar shows the programs
         sideWidth = Transfer(key, save, "SideWidth", sideWidth);       // as wide as dragged, in pixels at 96 dpi (see PlaceSidebar)
         sideNarrow = Transfer(key, save, "SideNarrow", sideNarrow);    // or reduced to its signs
 

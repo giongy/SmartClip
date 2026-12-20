@@ -68,7 +68,7 @@ the edge of the sidebar to make it wider or narrower; the button at its top redu
 - **Pinned**: only the copied entries kept at the top.
 - **Shortcuts**: the entries with a number (see *Paste by number*), copied and saved, by number. A click on the number
   of a card changes it or takes it away, here and everywhere else.
-- **Saved**: the texts you saved, by name, which stay until you delete them. Their folders are under it.
+- **Saved**: the texts you saved, by name, in their folders, which stay until you delete them.
 - **Source**: the programs you copied in, that of your latest copy first, each with its icon and how many entries come from it; choose one to see
   only what you copied there. The programs of a Citrix server all go by the name of Citrix on your PC, each with
   its own icon.
@@ -100,7 +100,8 @@ only the name and the content stays hidden, which suits a password; without, the
 | Enter, or a double click | Puts the entry back on the clipboard and returns to the window you came from |
 | Right click, or the three dots on the right | Opens the menu of the entry |
 | The eye on the right of a card (**Preview**), also in the menu | Shows the entry whole in a small box for a few seconds: every line of a text, a larger picture; of a saved text with a name, its content. With **Preview when the pointer rests** on, resting the pointer on a card cut short does the same |
-| Dragging a saved card, or a folder of the sidebar | Onto a folder of the sidebar moves it there; onto **Saved** takes it out of the folders |
+| Dragging a saved text, or a folder | Onto a folder, or onto a text in it, moves it there; below them all, or onto **Saved** in the sidebar, takes it out of the folders |
+| Click, Enter, Right / Left on a folder of **Saved** | Opens and closes it |
 | Resizing the window | The cards take the room; size and position are remembered for the next start. It can be made narrower than it starts, down to the room the cards need, and narrower still with the sidebar narrower or reduced to its icons |
 | The arrow on the right of a copied entry, or Ctrl+P | Keeps the entry at the top for a while: it still goes when its days are over. What is to stay, save it |
 | Ctrl+Shift+1 … Ctrl+Shift+9, in any program | Pastes the entry with that number into the active window, without opening SmartClip (see below) |
@@ -126,16 +127,13 @@ it came with one, and as plain text: a mail pastes it formatted, a plain field g
 types the text. As long as it is not changed it stays exactly as it was copied, links and pictures included;
 once edited, it is written again from what the buttons know, and links, pictures, alignment and lists are lost.
 
-Saved texts can be gathered in folders, and folders in other folders. They are in the sidebar under **Saved**, and
-among the cards as in File Explorer: **Saved** shows its folders and then the texts outside them, a thin line between
-the two (the folders as rows with an arrow, the texts as cards), a folder the folders and the texts in it itself, not those of the folders inside it.
-Above them, the path, «Saved › Work › Servers», with how many folders and texts there are: a click on a folder of the path goes back to it (Backspace or Alt+↑ go up one); a double click or Enter on the card of a folder opens it,
-and a search looks inside the folders too. **New folder…** is at the right end of the tabs above the saved texts
-and in the right-click menu of a folder (Ctrl+Shift+N), and creates the folder inside the one shown; **Move to** moves a saved
-text or a whole folder, and the window of a text or a folder has the same choice beside its buttons. The arrow at
-the right end of a folder opens and closes the folders inside it, and they are found as they were left; a click on
-**Saved** or on such a folder shows it and opens it, and a click on the one already shown opens or closes it, as on
-**Source** (with the sidebar reduced to its icons, where there are no arrows, too). The
+Saved texts can be gathered in folders, and folders in other folders. **Saved** is a tree, as in File Explorer: each
+folder with the folders inside it and then its texts, and last the texts outside them all. A click on a folder, or
+Enter, opens and closes it, and so do the Right and Left arrows; closed, it says how many texts it holds, and it is
+found as it was left. A search shows only what it finds, in its folders. **New folder…** is at the right end of the
+tabs above the saved texts and in the right-click menu of a folder (Ctrl+Shift+N); what is new goes into the folder
+selected, unless its window says otherwise. **Move to** moves a saved text or a whole folder, and the window of a text
+or a folder has the same choice beside its buttons. The tooltip of the pencil of a saved text says the day it was saved. The
 right-click menu of a folder renames or moves it, or deletes it: deleting a folder never deletes what it holds,
 which moves up one level. A folder name cannot contain `\`.
 

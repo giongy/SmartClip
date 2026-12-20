@@ -47,7 +47,7 @@ partial class MainForm : Window
     const int PaneInset = 16;                          // inside the pane, around what it holds
     const int TitleRow = 34, TabsHeight = 32;          // the title of the place, and the tabs under the search
     const int ListHeight = 380;                        // the cards, as the window starts
-    const int SideIndent = 16;                         // of a folder in the sidebar, for each folder it is inside of
+    const int SideIndent = 16;                         // of a program in the sidebar
     // A card: the entry first, on the right of its first line the program or folder, in whose place its buttons show
     // under the pointer; between the cards a little air. Compact, wanted by the user on 19/10/2026: "too much room in
     // the cells".
@@ -61,6 +61,7 @@ partial class MainForm : Window
     // A picture on its card: a box as tall as the lines, this many times as wide, which it fills, cut to its shape.
     const float PictureShape = 1.5f;
     const int PictureRadius = 3;                       // of the corners of that box
+    const int DeepestIndent = 6;                       // of the tree of Saved: the folders inside it go no further in
     const int HeadingAir = 6;                          // above the name of a day, among the cards
     // The most of a card the small line of where and when takes, beside the entry, unless the buttons need more.
     const float MetaRoom = 0.45f;
@@ -98,7 +99,6 @@ partial class MainForm : Window
     public const Keys AllKey = Keys.A;      // with Ctrl, in the cards: picks them all
     public const Keys CopyKey = Keys.C;     // with Ctrl, in the cards: their texts onto the clipboard
     public const Keys SearchKey = Keys.F;   // with Ctrl, anywhere in the window: to the search box
-    public const Keys UpKeys = Keys.Alt | Keys.Up, BackKey = Keys.Back;   // in a folder: to the one it is in, as in File Explorer
     const Keys NewKeys = Keys.Control | NewKey, GroupKeys = Keys.Control | Keys.Shift | NewKey, SaveKeys = Keys.Control | SaveKey,
         DeleteKeys = Keys.Control | DeleteKey, PinKeys = Keys.Control | PinKey, SearchKeys = Keys.Control | SearchKey,
         AllKeys = Keys.Control | AllKey, CopyKeys = Keys.Control | CopyKey;
@@ -131,7 +131,6 @@ partial class MainForm : Window
     bool optionsAtStart;              // it opens as soon as this window shows
     readonly Card pane = new Card();              // the lighter area on the right of the sidebar, where the entries are
     readonly Label title = new Label();           // the name of the place shown
-    readonly Trail trail = new Trail();           // over the cards of Saved and of a folder, the way there
     readonly Label count = new Label();           // how many entries it lists
     readonly EmptyNote emptyNote = new EmptyNote();   // what the list says while it has none
     readonly InfoBar status = new InfoBar();   // what just happened, tinted by its kind
@@ -156,7 +155,7 @@ partial class MainForm : Window
     readonly RowList navList = new RowList();     // under it the other places (see Place), which scroll
     readonly RowList footList = new RowList();    // under it: the pause, the options, the guide
     Place place = new Place(PlaceKind.History);       // the place shown
-    bool savedOpen = true, sourcesOpen = true;    // the sidebar shows the folders, and the programs
+    bool sourcesOpen = true;                      // the sidebar shows the programs
     bool fillingNav;                              // the sidebar is being filled: its selection is not the user's
     readonly RoundButton sideButton = new RoundButton();   // on top of the sidebar: reduces it to its signs, and back
     int sideWidth = SideWidth;                    // as the user dragged it, in pixels at 96 dpi
@@ -173,7 +172,7 @@ partial class MainForm : Window
     Point tipAt;
     Size leastSize;                               // the window as designed: it is never made less tall
     readonly ContextMenuStrip listMenu = new ContextMenuStrip();
-    readonly ContextMenuStrip navMenu = new ContextMenuStrip();   // of a folder in the sidebar
+    readonly ContextMenuStrip navMenu = new ContextMenuStrip();   // of Saved in the sidebar
     Peek peek = new Peek();                       // shows whole the entry of a card; a new one each time it comes into view
     bool peekFailed;                              // it failed once in this session, which the log has
     readonly Timer rest = new Timer();            // runs while the pointer rests on a card, and while a text asked for is in view
@@ -184,9 +183,8 @@ partial class MainForm : Window
     readonly Timer fade = new Timer();            // runs while the status line holds a passing message
     Entry grabbed;                                // the saved text or folder the button went down on: it may be dragged to a folder
     Point grabbedAt;
-    bool wasShown;                                // the sidebar row the button went down on was already the place shown
-    Place dropPlace;                              // the folder a dragged text would go to, while it is over one; Saved for none
-    int dropCard = -1;                            // the same among the cards: the row of the folder, or -1
+    bool dropOnSaved;                             // what is dragged is over Saved in the sidebar
+    string dropFolder;                            // the path of the folder of the tree it would go into, or null
     int hoverRow = -1;                            // the card the pointer is on, and the part of it
     Part hoverPart;
     bool paused;                                  // what is copied is not remembered, until the user says otherwise
@@ -239,7 +237,6 @@ partial class MainForm : Window
     List<Entry> entries = new List<Entry>();   // the saved entries and the folders, each folder right before what it holds
     // How many texts each folder holds itself, not those of the folders inside it: counted when the sidebar is filled,
     // drawn on its row.
-    readonly Dictionary<string, int> held = new Dictionary<string, int>(StringComparer.OrdinalIgnoreCase);
     bool enterDown;    // Enter was pressed in the list, so its release belongs to it
     bool pasting;       // the entry of a number is being pasted
     string numbersTaken = "";   // the keys of numbers another program has: said once, not at every copy
@@ -370,11 +367,6 @@ partial class MainForm : Window
         dayBar.SetBounds(PaneInset, listTop, ContentWidth, 0);
         dayBar.Visible = false;
         dayBar.Under = cardList;
-        // In its place in a folder, the way there from Saved, in the font of the names of the days (PlaceDay).
-        trail.SetBounds(PaneInset, listTop, ContentWidth, 0);
-        trail.Font = Look.StrongFont;
-        trail.Visible = false;
-        trail.Chosen += GoUpTo;
         // What an empty list says, in its place.
         emptyNote.Bounds = cardList.Bounds;
         emptyNote.TextAlign = ContentAlignment.MiddleCenter;
@@ -382,7 +374,7 @@ partial class MainForm : Window
         emptyNote.ForeColor = Look.Muted;
         status.SetBounds(PaneInset, statusTop, ContentWidth, StatusHeight);
         pane.SetBounds(SideWidth, Edge, paneWidth, statusTop + StatusHeight + PaneInset);
-        pane.Controls.AddRange(new Control[] { title, count, typeButton, searchFrame, tabs, pickBar, dayBar, trail, cardList, emptyNote,
+        pane.Controls.AddRange(new Control[] { title, count, typeButton, searchFrame, tabs, pickBar, dayBar, cardList, emptyNote,
             banner, status });
         emptyNote.BringToFront();
         ClientSize = new Size(SideWidth + paneWidth + Edge, Edge + pane.Height + Edge);
@@ -407,7 +399,7 @@ partial class MainForm : Window
         // When the window grows, the pane and its cards take the room; the sidebar stays as wide as it is.
         const AnchorStyles toTop = AnchorStyles.Top, toBottom = AnchorStyles.Bottom, toLeft = AnchorStyles.Left, toRight = AnchorStyles.Right;
         pane.Anchor = cardList.Anchor = emptyNote.Anchor = toTop | toBottom | toLeft | toRight;
-        searchFrame.Anchor = tabs.Anchor = pickBar.Anchor = dayBar.Anchor = trail.Anchor = toTop | toLeft | toRight;
+        searchFrame.Anchor = tabs.Anchor = pickBar.Anchor = dayBar.Anchor = toTop | toLeft | toRight;
         typeButton.Anchor = toTop | toRight;
         status.Anchor = banner.Anchor = toBottom | toLeft | toRight;
         homeList.Anchor = toTop | toLeft;

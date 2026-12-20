@@ -26,166 +26,26 @@ class Heading
     }
 }
 
-// A folder among the cards of Saved or of a folder, one directly inside it, before its texts, as in File Explorer
-// (wanted by the user on 27/10/2026). Not an entry: what acts on entries (copy, type, delete, pick) passes it by.
+// A folder among the rows of Saved, which is a tree as in File Explorer (wanted by the user on 20/12/2026, after folders to
+// go into and folders as names over their texts): under it, further in, the folders inside it and then its texts. A
+// click opens and closes it. Not an entry: what acts on entries (copy, type, delete, pick) passes it by.
 class FolderCard
 {
-    public readonly Entry Folder;   // its row among the saved entries (IsGroup)
-    public readonly int Count;      // the texts directly inside it, as the sidebar counts them
+    public readonly Entry Folder;          // its row among the saved entries (IsGroup)
+    public readonly int Count;             // the texts in it and in the folders inside it
+    public readonly bool Opens, Closed;    // it holds something a click shows and hides; that is out of sight
 
-    public FolderCard(Entry folder, int count)
+    public FolderCard(Entry folder, int count, bool opens, bool closed)
     {
         Folder = folder;
         Count = count;
+        Opens = opens;
+        Closed = closed;
     }
 
     public override string ToString()
     {
         return Folder.Label;
-    }
-}
-
-// Among the cards of Saved or of a folder, the thin line between its folders and its texts: a name over each looked
-// heavy for a few rows (wanted by the user on 29/10/2026). A heading without a name, so passed by as they are.
-class Rule : Heading
-{
-    public Rule() : base("")
-    {
-    }
-}
-
-// Over the cards of Saved and of a folder, under the title of Saved, the way there from Saved, the folder shown last, and after it,
-// small and grey, how many folders and texts it holds (wanted by the user on 29/10/2026, in place of a row among the
-// cards that went back up, which looked like a folder inside it; first in the title, then here, so that the title says
-// Saved as the others say their place). The folders it is in are faint, each a way back there, lit under the pointer
-// or while what is dragged over it would go into it. What does not fit gives way from the left, to an ellipsis. Drawn
-// as the names of the days, low with a thin line under it, across.
-class Trail : Control
-{
-    const string Between = " › ", Cut = "…";
-    const int Inset = 2;                                       // where the names start, as those of the days
-    public readonly List<string> Paths = new List<string>();   // of each folder from the top, null for Saved; the one shown last
-    public string Note = "";                                   // after it, how many it holds
-    public int Foot;                                           // how far above its bottom the line under it is
-    public event Action<string> Chosen;
-    int lit = -1;
-    readonly List<Rectangle> spots = new List<Rectangle>();    // where each is written, empty if it gave way
-    Rectangle noted;                                           // and the note
-    int first;                                                 // the first written, after the ellipsis if not 0
-
-    public Trail()
-    {
-        DoubleBuffered = true;
-        ResizeRedraw = true;
-        SetStyle(ControlStyles.Selectable, false);   // a click leaves the focus where it is
-    }
-
-    static string Called(string path)
-    {
-        return path == null ? Strings.SavedTitle : Texts.Leaf(path);
-    }
-
-    int Wide(string text)
-    {
-        return TextRenderer.MeasureText(text, Font).Width;
-    }
-
-    int NoteWide
-    {
-        get { return Note.Length == 0 ? 0 : TextRenderer.MeasureText(Note, Look.NoteFont).Width + Font.Height / 3; }
-    }
-
-    // Where each one is written: all of them if they fit; otherwise the folder shown, and those it is in from the nearest
-    // back as far as they fit after the ellipsis.
-    void Lay()
-    {
-        spots.Clear();
-        int between = Wide(Between), cut = Wide(Cut) + between, last = Paths.Count - 1, room = Width - Inset;
-        int[] wide = new int[Paths.Count];
-        int needed = NoteWide;
-        for (int i = 0; i < Paths.Count; i++)
-        {
-            wide[i] = Wide(Called(Paths[i]));
-            needed += wide[i] + (i < last ? between : 0);
-        }
-        first = 0;
-        if (needed > room && last > 0)
-        {
-            first = last;
-            for (int free = room - NoteWide - wide[last] - cut, i = last - 1; i >= 0 && free >= wide[i] + between; i--)
-            {
-                free -= wide[i] + between;
-                first = i;
-            }
-        }
-        int left = Inset + (first > 0 ? cut : 0);
-        for (int i = 0; i < Paths.Count; i++)
-        {
-            spots.Add(i < first ? Rectangle.Empty : new Rectangle(left, 0, i == last ? Math.Max(0, Math.Min(wide[i], Width - NoteWide - left)) : wide[i], Height));
-            if (i >= first) left += spots[i].Width + between;
-        }
-        noted = new Rectangle(last < 0 ? 0 : spots[last].Right + Font.Height / 3, 0, NoteWide, Height);
-    }
-
-    // The folder at a point that it is a way back to, -1 for none: not the one shown.
-    public int At(Point where)
-    {
-        Lay();
-        for (int i = 0; i < spots.Count - 1; i++)
-            if (spots[i].Contains(where)) return i;
-        return -1;
-    }
-
-    // Lights one up, -1 none.
-    public void Light(int index)
-    {
-        if (index == lit) return;
-        lit = index;
-        Invalidate();
-    }
-
-    protected override void OnMouseMove(MouseEventArgs e)
-    {
-        base.OnMouseMove(e);
-        int index = At(e.Location);
-        Cursor = index >= 0 ? Cursors.Hand : Cursors.Default;
-        Light(index);
-    }
-
-    protected override void OnMouseLeave(EventArgs e)
-    {
-        base.OnMouseLeave(e);
-        Light(-1);
-    }
-
-    protected override void OnMouseClick(MouseEventArgs e)
-    {
-        base.OnMouseClick(e);
-        int index = At(e.Location);
-        if (e.Button == MouseButtons.Left && index >= 0 && Chosen != null) Chosen(Paths[index]);
-    }
-
-    protected override void OnPaint(PaintEventArgs e)
-    {
-        Graphics g = e.Graphics;
-        using (Brush back = new SolidBrush(BackColor)) g.FillRectangle(back, ClientRectangle);
-        Lay();
-        const TextFormatFlags flags = TextFormatFlags.SingleLine | TextFormatFlags.NoPrefix | TextFormatFlags.EndEllipsis;
-        int line = Height - Foot, top = line - Font.Height - 2;
-        using (Pen pen = new Pen(Look.Border)) g.DrawLine(pen, 0, line, Width - 2, line);
-        if (first > 0) TextRenderer.DrawText(g, Cut + Between, Font, new Rectangle(Inset, top, Wide(Cut + Between), Font.Height), Look.Muted, flags);
-        int last = Paths.Count - 1;
-        for (int i = first; i <= last; i++)
-        {
-            TextRenderer.DrawText(g, Called(Paths[i]), Font, new Rectangle(spots[i].Left, top, spots[i].Width, Font.Height),
-                i == last || i == lit ? Look.Ink : Look.Muted, flags);
-            if (i < last) TextRenderer.DrawText(g, Between, Font, new Rectangle(spots[i].Right, top, Wide(Between), Font.Height), Look.Muted, flags);
-        }
-        // The note on the line the names stand on.
-        if (Note.Length == 0) return;
-        top += MainForm.Ascent(Font) - MainForm.Ascent(Look.NoteFont);
-        TextRenderer.DrawText(g, Note, Look.NoteFont, new Rectangle(noted.Left, top, noted.Width, Look.NoteFont.Height), Look.Muted,
-            TextFormatFlags.SingleLine | TextFormatFlags.NoPrefix);
     }
 }
 
@@ -372,12 +232,12 @@ partial class MainForm
             }
             // The menu of a folder is that of the folders; anywhere else that of the entries.
             cardList.ContextMenuStrip = card != null ? cardMenu : listMenu;
-            // A saved text, or a folder, may be dragged to a folder of the sidebar or among the cards.
+            // A saved text, or a folder, may be dragged to another folder, or to Saved in the sidebar.
             if (card != null) entry = card.Folder;
             grabbed = e.Button == MouseButtons.Left && entry != null && entry.Saved && PartAt(index, e.Location) == Part.Body ? entry : null;
             grabbedAt = e.Location;
         };
-        Draggable(cardList);
+        Draggable();
         // A click on a button of a card does what it says; anywhere else on the card it only selects it (wanted by
         // the user: the entry goes on the clipboard from Copy, a double click or Enter). Copy leaves the window where
         // it is, so that the entry can still be saved or deleted; a double click, like Enter, also goes back to the
@@ -386,7 +246,12 @@ partial class MainForm
         {
             int index = cardList.RowAt(e.Location);
             Entry entry = index < 0 ? null : cardList.Items[index] as Entry;
-            if (e.Button != MouseButtons.Left || entry == null) return;   // a folder is only selected, as a card is
+            if (e.Button != MouseButtons.Left) return;
+            if (entry == null)
+            {
+                if (index >= 0 && ModifierKeys == Keys.None) ToggleCard(cardList.Items[index] as FolderCard);
+                return;
+            }
             switch (PartAt(index, e.Location))
             {
                 case Part.Show: if (!eyeCloses) ShowPeek(cardList, index, true); break;
@@ -406,14 +271,16 @@ partial class MainForm
         cardList.MouseDoubleClick += delegate(object sender, MouseEventArgs e)
         {
             int index = cardList.RowAt(e.Location);
-            if (e.Button == MouseButtons.Left && index >= 0 && PartAt(index, e.Location) == Part.Body) Accept();
+            // On a folder the first click did it: a double click, as in File Explorer, opens or closes it once.
+            if (e.Button == MouseButtons.Left && index >= 0 && cardList.Items[index] is Entry && PartAt(index, e.Location) == Part.Body) Accept();
         };
         // The card under the pointer lights up, and the part of it a click would act on.
         cardList.MouseMove += delegate(object sender, MouseEventArgs e)
         {
             int index = cardList.RowAt(e.Location);
             Part part = PartAt(index, e.Location);
-            cardList.Cursor = part != Part.None && part != Part.Body ? Cursors.Hand : Cursors.Default;   // the card itself is only selected
+            cardList.Cursor = index >= 0 && cardList.Items[index] is FolderCard && ((FolderCard)cardList.Items[index]).Opens
+                || part != Part.None && part != Part.Body ? Cursors.Hand : Cursors.Default;   // the card itself is only selected
             Hover(index < 0 || cardList.Items[index] is Heading ? -1 : index);
             if (index == hoverRow && part == hoverPart) return;
             if (hoverRow >= 0 && hoverRow < cardList.Items.Count) cardList.Invalidate(cardList.GetItemRectangle(hoverRow));
@@ -552,27 +419,15 @@ partial class MainForm
             });
         }
         // In History only those a search finds (wanted by the user on 19/10/2026: what is saved is not history, but the list
-        // hotkey, a name and Enter must still find a saved password). In Saved those outside the folders, in a folder
-        // those directly in it, after the folders directly inside it, as in File Explorer (wanted by the user on
-        // 27/10/2026); a search finds them inside the folders too, and shows no folders.
+        // hotkey, a name and Enter must still find a saved password). In Saved all of them, in their folders.
         List<Entry> saved = new List<Entry>();
-        List<FolderCard> folders = new List<FolderCard>();
-        string shown = place.Kind == PlaceKind.Folder ? place.Path : null;   // null in Saved: outside the folders
         if (place.HasSaved || numbered || place.Kind == PlaceKind.History && words.Length > 0)
             foreach (Entry entry in entries)
-                if (!entry.IsGroup && (!place.HasSaved || (words.Length > 0 ? shown == null || Texts.Within(entry.Group, shown)
-                    : Texts.SameName(entry.Group, shown)))
-                    && (!numbered || entry.Number > 0) && (!kind.HasValue || entry.Category == kind.Value) && Texts.Matches(entry, words))
+                if (!entry.IsGroup && (!numbered || entry.Number > 0) && (!kind.HasValue || entry.Category == kind.Value)
+                    && Texts.Matches(entry, words))
                     saved.Add(entry);
-        if (place.HasSaved && words.Length == 0 && !kind.HasValue)
-            foreach (Entry folder in entries)
-                if (folder.IsGroup && Texts.SameName(Texts.Parent(folder.Name), shown))
-                    folders.Add(new FolderCard(folder, entries.FindAll(delegate(Entry entry)
-                    {
-                        return !entry.IsGroup && Texts.SameName(entry.Group, folder.Name);
-                    }).Count));
         total += saved.Count;
-        rows = Arrange(copied, saved, folders);
+        rows = Arrange(copied, saved);
         // The name the cards begin under is said by the bar over them, which says the name of the day of the top card.
         topDay = rows.Count > 0 ? rows[0] as Heading : null;
         if (topDay != null) rows.RemoveAt(0);
@@ -580,22 +435,13 @@ partial class MainForm
 
         ShowTitle();
         int shownCount = copied.Count + saved.Count;
-        string counted = shownCount != total ? string.Format(Strings.CountOf, shownCount, total)
-            : folders.Count == 0 ? total.ToString()
-            // Folders and texts each by their name: one number alone did not say which it counted.
-            : total == 0 ? Count(folders.Count, Strings.FolderOne, Strings.FolderMany)
-            : string.Format(Strings.CountBoth, Count(folders.Count, Strings.FolderOne, Strings.FolderMany), Count(total, Strings.TextOne, Strings.TextMany));
-        // Where saved texts are shown, after the name of the folder on the way there: beside the title, in a folder, it would
-        // seem to count all of Saved.
-        count.Text = place.HasSaved ? "" : counted;
-        trail.Note = place.HasSaved ? counted : "";
-        trail.Invalidate();
+        count.Text = shownCount != total ? string.Format(Strings.CountOf, shownCount, total) : total.ToString();
         PlaceTitle();
         // What the copied pictures take may have changed: in the red bar, and in the options if they are open.
         ShowPictureRoom();
         if (options.Visible) ShowSize();
         SayWhyEmpty(words.Length > 0, kind.HasValue);
-        emptyNote.Visible = shownCount + folders.Count == 0;
+        emptyNote.Visible = rows.Count == 0;
         FillNav();   // the counts of the sidebar, and the programs, may have changed
     }
 
@@ -606,7 +452,6 @@ partial class MainForm
         else if (ofKind) SayEmpty(Strings.NoneOfKind, Sign.Search);
         else if (place.Kind == PlaceKind.Pinned) SayEmpty(Strings.NoPinned, Sign.Up);
         else if (place.Kind == PlaceKind.Shortcuts) SayEmpty(string.Format(Strings.NoShortcuts, Strings.NumberMenu, NumbersName), Sign.Keys);
-        else if (place.Kind == PlaceKind.Folder) SayEmpty(Strings.EmptyFolder, Sign.Star);
         else if (place.Kind == PlaceKind.Saved) SayEmpty(Strings.NoSaved, Sign.Star);
         else if (!historyBox.Checked) SayEmpty(Strings.HistoryOffEmpty, Sign.History);
         else if (paused) SayEmpty(Strings.PausedEmpty, Sign.Pause);
@@ -619,15 +464,13 @@ partial class MainForm
         emptyNote.Sign = sign;
     }
 
-    // The cards in their order. In Shortcuts by number; in Saved and its folders the folders by name, then the texts by
-    // name, a thin line between them; elsewhere those kept at the top first, then the others from the newest, each day under its name, and last,
+    // The cards in their order. In Shortcuts by number; in Saved the tree of the folders and the texts; elsewhere those kept at the top first, then the others from the newest, each day under its name, and last,
     // by name under their own, the saved texts a search in History found.
-    List<object> Arrange(List<Entry> copied, List<Entry> saved, List<FolderCard> folders)
+    List<object> Arrange(List<Entry> copied, List<Entry> saved)
     {
         List<object> arranged = new List<object>();
         headed = place.HasCopied;
         saved.Sort(delegate(Entry a, Entry b) { return StringComparer.CurrentCultureIgnoreCase.Compare(a.Label, b.Label); });
-        folders.Sort(delegate(FolderCard a, FolderCard b) { return StringComparer.CurrentCultureIgnoreCase.Compare(a.Folder.Label, b.Folder.Label); });
         if (place.Kind == PlaceKind.Shortcuts)
         {
             // Copied and saved together, by their numbers.
@@ -637,12 +480,9 @@ partial class MainForm
             arranged.AddRange(both);
             return arranged;
         }
-        // The folders, drawn as rows and not as cards, then a thin line, then the texts.
         if (!headed)
         {
-            arranged.AddRange(folders);
-            if (folders.Count > 0 && saved.Count > 0) arranged.Add(new Rule());
-            arranged.AddRange(saved);
+            Branch(arranged, null, saved);
             return arranged;
         }
         List<Entry> rest = new List<Entry>();
@@ -675,6 +515,32 @@ partial class MainForm
         return arranged;
     }
 
+    // Whether the tree of Saved shows only what a search, or the category of the tabs, finds: all its folders are open then.
+    bool Sifted
+    {
+        get { return searched.Length > 0 || TabKinds[tabs.Selected].HasValue; }
+    }
+
+    // Adds to the rows what a folder of the tree holds (null: what is outside them all), the folders first, each with what it
+    // holds if it is open, then the texts, as File Explorer does. 'saved' are the texts to show, in their order: looking
+    // for some of them, only the folders that have any.
+    void Branch(List<object> arranged, string parent, List<Entry> saved)
+    {
+        foreach (Entry each in entries)
+        {
+            Entry folder = each;   // a variable of its own for the delegates
+            if (!folder.IsGroup || !Texts.SameName(Texts.Parent(folder.Name), parent)) continue;
+            int count = saved.FindAll(delegate(Entry entry) { return Texts.Within(entry.Group, folder.Name); }).Count;
+            if (count == 0 && Sifted) continue;
+            bool opens = !Sifted && (count > 0
+                || entries.Exists(delegate(Entry other) { return other.IsGroup && Texts.SameName(Texts.Parent(other.Name), folder.Name); }));
+            bool closed = opens && !folder.Open;
+            arranged.Add(new FolderCard(folder, count, opens, closed));
+            if (!closed) Branch(arranged, folder.Name, saved);
+        }
+        arranged.AddRange(saved.FindAll(delegate(Entry entry) { return Texts.SameName(entry.Group, parent); }));
+    }
+
     // How a day is named over its cards: today, yesterday, or the day itself as the language writes it.
     static string DayName(DateTime time)
     {
@@ -689,8 +555,8 @@ partial class MainForm
     // where it was scrolled to as far as that entry stays in view. Without one, the first entry is. After a copy and
     // the list hotkey (newest), the latest copied entry is, also when kept at the top under others, and the list
     // shows its top (wanted by the user on 19/10/2026: the card selected before kept the new copy out of view).
-    // The cards picked stay picked, those still there. A folder selected stays selected as well; without an entry, the
-    // first folder is.
+    // The cards picked stay picked, those still there. A folder selected stays selected as well. In the tree of Saved
+    // nothing is selected by itself, unless it was looked for: something new goes into the folder selected.
     void ShowRows(object selected)
     {
         Entry selectedEntry = selected as Entry;
@@ -702,17 +568,13 @@ partial class MainForm
         metaWide = MetaWide();
         cardList.BeginUpdate();
         cardList.Items.Clear();
-        int found = -1, first = -1, latest = -1, firstFolder = -1;
+        int found = -1, first = -1, latest = -1;
         HashSet<long> still = new HashSet<long>();
         foreach (object row in rows)
         {
             int index = cardList.Items.Add(row);
             FolderCard card = row as FolderCard;
-            if (card != null)
-            {
-                if (firstFolder < 0) firstFolder = index;
-                if (selectedFolder != null && card.Folder.FolderId == selectedFolder.Folder.FolderId) found = index;
-            }
+            if (card != null && selectedFolder != null && card.Folder.FolderId == selectedFolder.Folder.FolderId) found = index;
             Entry entry = row as Entry;
             if (entry == null) continue;
             if (first < 0) first = index;
@@ -721,7 +583,7 @@ partial class MainForm
             if (picked.Contains(entry.Id)) still.Add(entry.Id);
         }
         lastCard = -1;
-        if (first < 0) first = firstFolder;
+        if (place.HasSaved && !Sifted) first = -1;
         if (toNewest && latest >= 0)
         {
             cardList.SelectedIndex = latest;
@@ -743,19 +605,15 @@ partial class MainForm
         PlaceDay();
     }
 
-    // The bar of the day over the cards, where they begin under the name of a day, or of Saved and its folders the way there: the cards
-    // make room for it, below it. Placed once the window has its scale, its height that of a name among the cards. An
-    // empty folder says so under the way there, which stays in sight.
+    // The bar of the day over the cards, where they begin under the name of a day: the cards make room for it, below it. Placed once the window
+    // has its scale, its height that of a name among the cards.
     void PlaceDay()
     {
         dayBar.Visible = topDay != null;
-        trail.Visible = place.HasSaved;
         if (!shown) return;
         int top = tabs.Bottom + (int)(Gap * Zoom), bottom = cardList.Bottom;
-        int tall = topDay != null ? CardHeight(topDay) : trail.Visible ? CardHeight(new Heading("")) : 0;
+        int tall = topDay != null ? CardHeight(topDay) : 0;
         dayBar.SetBounds(cardList.Left, top, cardList.ClientSize.Width, tall);
-        trail.SetBounds(cardList.Left, top, cardList.ClientSize.Width, tall);
-        trail.Foot = (int)(CardLineGap * Zoom);   // as under the names of the days (DrawHeading)
         if (cardList.Top != top + tall) cardList.SetBounds(cardList.Left, top + tall, cardList.Width, bottom - top - tall);
         emptyNote.SetBounds(cardList.Left, top + tall, cardList.Width, bottom - top - tall);
         ShowDay();
@@ -779,19 +637,10 @@ partial class MainForm
         dayBar.Invalidate();
     }
 
-    // The name of the place over the cards, Saved also for a folder, and that capturing is paused where copied entries are
-    // shown; over the cards of Saved and of a folder, the way there from Saved.
+    // The name of the place over the cards, and that capturing is paused where copied entries are shown.
     void ShowTitle()
     {
-        title.Text = (place.HasSaved ? Strings.SavedTitle : place.Label) + (paused && place.HasCopied ? Strings.PausedSuffix : "");
-        trail.Paths.Clear();
-        if (place.HasSaved)   // Saved too, alone, so that its cards begin where those of its folders do
-            for (string path = place.Path; ; path = Texts.Parent(path))
-            {
-                trail.Paths.Insert(0, path);
-                if (path == null) break;
-            }
-        trail.Invalidate();
+        title.Text = place.Label + (paused && place.HasCopied ? Strings.PausedSuffix : "");
         PlaceTitle();
     }
 
@@ -811,18 +660,6 @@ partial class MainForm
     {
         FontFamily family = font.FontFamily;
         return font.Height * family.GetCellAscent(font.Style) / family.GetLineSpacing(font.Style);
-    }
-
-    // Whether what a folder holds is in view: that folder and every one it is inside of are open. Null is
-    // outside the folders, always in view.
-    static bool InView(string group, Dictionary<string, bool> open)
-    {
-        for (; group != null; group = Texts.Parent(group))
-        {
-            bool opened;
-            if (open.TryGetValue(group, out opened) && !opened) return false;
-        }
-        return true;
     }
 
     // Scrolls a list filled again back to where it was, as far as its selected row stays in view: an entry just
@@ -939,10 +776,11 @@ partial class MainForm
 
     // When, as a card says it at the right end of its first line: of a copied entry under the name of its day only the
     // time, otherwise the time today and the day before that; of a saved text always the day it was saved. The year
-    // only when it is not this one. Null if nobody knows.
+    // only when it is not this one. Null if nobody knows, and where the saved texts are shown: they are looked for by name,
+    // and the day is in the tooltip of their pencil (PartText).
     string When(Entry entry)
     {
-        if (!Dated(entry)) return null;
+        if (!Dated(entry) || entry.Saved && place.HasSaved) return null;
         return entry.Time.ToString(!entry.Saved && (headed || entry.Time.Date == DateTime.Today) ? "HH:mm"
             : entry.Time.Year == DateTime.Today.Year ? Strings.DayFormat : Strings.YearDayFormat, Strings.Culture);
     }
@@ -1267,18 +1105,16 @@ partial class MainForm
     // the options tall, whatever it holds; never taller than a list box of Windows allows.
     int CardHeight(object row)
     {
-        if (row is Rule) return (int)((CardGap + 2 * CardLineGap) * Zoom);
         if (row is Heading) return Look.StrongFont.Height + (int)((HeadingAir + CardLineGap) * Zoom);
         int body = Math.Max(cardLines * Look.EntryFont.Height, Look.StrongEntryFont.Height);
         return Math.Min(MaxRow, 2 * (int)(CardPad * Zoom) + body + (int)(CardGap * Zoom));
     }
 
     // Where an entry comes from, in the small line beside it: the program it was copied in, or the folder of a saved
-    // one; cut short after SourceLetters. Null for a saved text in the place shown itself, which the title already says
-    // (wanted by the user on 28/10/2026: "Saved" on every card of Saved); one a search found deeper says its folder.
+    // one; cut short after SourceLetters. Null where the saved texts are shown, each under its folder.
     string Source(Entry entry)
     {
-        if (entry.Saved && place.HasSaved && Texts.SameName(entry.Group, place.Kind == PlaceKind.Folder ? place.Path : null)) return null;
+        if (entry.Saved && place.HasSaved) return null;
         string source = entry.Saved ? (entry.Group != null ? Texts.Display(entry.Group) : Strings.SavedTitle)
             : entry.Origin != null ? entry.Origin.Name : null;
         return source != null && source.Length > SourceLetters ? source.Substring(0, SourceLetters).TrimEnd() + Ellipsis : source;
@@ -1331,9 +1167,19 @@ partial class MainForm
         int between = (int)(PartGap * Zoom) / 2;
         CardParts parts = new CardParts();
         parts.Card = CardBox(row);
-        int left = parts.Card.Left + inset, right = parts.Card.Right - inset, top = parts.Card.Top + pad;
+        int left = entry.Saved && place.HasSaved ? TreeLeft(parts.Card, entry.Level) + Look.EntryFont.Height : parts.Card.Left + inset, right = parts.Card.Right - inset, top = parts.Card.Top + pad;
         // The buttons in the middle of the first line of the entry.
-        int middle = top + Look.EntryFont.Height / 2, end = right;
+        int middle = top + Look.EntryFont.Height / 2;
+        // Where the saved texts are shown there is no small line (Source, When): the number goes at the right end, the
+        // buttons before it, or it would stand alone in the middle of the card.
+        int high = Font.Height, width = high + NumberPadding;
+        bool last = entry.Number > 0 && entry.Saved && place.HasSaved;
+        if (last)
+        {
+            parts.Number = new Rectangle(right - width, middle - high / 2, width, high);
+            right = parts.Number.Left - between;
+        }
+        int end = right;
         Part[] buttons = entry.Saved ? CardButtons : CopiedButtons;
         for (int i = buttons.Length - 1; i >= 0; i--)
         {
@@ -1344,14 +1190,20 @@ partial class MainForm
         int area = Math.Max(right - end - between, Math.Min(metaWide, (int)(room * MetaRoom)));
         parts.Meta = new Rectangle(right - area, middle - meta / 2, area, meta);
         end = parts.Meta.Left - gap;
-        if (entry.Number > 0)
+        if (entry.Number > 0 && !last)
         {
-            int high = Font.Height, width = high + NumberPadding;
             parts.Number = new Rectangle(end - width, middle - high / 2, width, high);
             end = parts.Number.Left - between;
         }
         parts.Body = Rectangle.FromLTRB(left, top, end - (int)(BodyGap * Zoom), Math.Max(top, parts.Card.Bottom - pad));
         return parts;
+    }
+
+    // Where a row of the tree of Saved begins, as far in as the folders it is inside of: the arrow of a folder, then its sign,
+    // under which the texts beside it begin. The deepest ones stop going in, or no room would be left.
+    int TreeLeft(Rectangle box, int level)
+    {
+        return box.Left + (int)(PartGap * Zoom) + Math.Min(level, DeepestIndent) * (Look.EntryFont.Height + (int)(PartGap * Zoom));
     }
 
     // The card in its row, with air under it.
@@ -1367,7 +1219,9 @@ partial class MainForm
         {
             case Part.Show: return ShowText(entry);
             case Part.Copy: return Strings.CopyButton;
-            case Part.Save: return entry.Saved ? Strings.EditDots : Strings.SaveDots;
+            case Part.Save: return !entry.Saved ? Strings.SaveDots : !Dated(entry) ? Strings.EditDots
+                : Strings.EditDots + "\n" + string.Format(Strings.SavedOnTip, entry.Time.ToString(
+                    entry.Time.Year == DateTime.Today.Year ? Strings.DayFormat : Strings.YearDayFormat, Strings.Culture));
             case Part.Delete: return Strings.Delete;
             case Part.Arrow: return entry.Pinned ? Strings.Unpin : Strings.KeepTop;
             case Part.More: return Strings.MoreItem;
@@ -1409,29 +1263,22 @@ partial class MainForm
         return parts.Card.Contains(where) ? Part.Body : Part.None;
     }
 
-    // A row of the list: the name of a day, or the card of an entry.
+    // A row of the list: the name of a day, a folder of the tree of Saved, or an entry, as a card or as a row of that tree.
     void DrawEntry(object sender, DrawItemEventArgs e)
     {
         if (e.Index < 0) return;
         Graphics g = e.Graphics;
         using (Brush plain = new SolidBrush(cardList.BackColor)) g.FillRectangle(plain, e.Bounds);
-        if (cardList.Items[e.Index] is Rule)
-        {
-            // In the middle of the air between the folders and the texts, as wide as the cards.
-            int middle = e.Bounds.Top + (e.Bounds.Height - (int)(CardGap * Zoom)) / 2;
-            using (Pen line = new Pen(Look.Border)) g.DrawLine(line, e.Bounds.Left + 1, middle, e.Bounds.Right - 2, middle);
-            return;
-        }
         Heading heading = cardList.Items[e.Index] as Heading;
         if (heading != null)
         {
             DrawHeading(g, heading.Text, e.Bounds);
             return;
         }
-        FolderCard card = cardList.Items[e.Index] as FolderCard;
-        if (card != null)
+        FolderCard folder = cardList.Items[e.Index] as FolderCard;
+        if (folder != null)
         {
-            DrawFolderRow(g, e, card.Folder.Label, card.Count > 0 ? Count(card.Count, Strings.TextOne, Strings.TextMany) : null);
+            DrawFolderRow(g, e, folder);
             return;
         }
         Entry entry = (Entry)cardList.Items[e.Index];
@@ -1442,7 +1289,9 @@ partial class MainForm
         // the accent colour.
         g.SmoothingMode = SmoothingMode.AntiAlias;
         Color fill = Look.Blend(Look.Raised, Look.Soft, 0.4f * glow);
-        using (GraphicsPath shape = Look.Rounded(parts.Card))
+        // In the tree of Saved a row like those of the folders: cards further and further in would be a jagged stair.
+        if (place.HasSaved) fill = DrawTreeRow(g, parts.Card, selected, glow);
+        else using (GraphicsPath shape = Look.Rounded(parts.Card))
         using (Brush back = new SolidBrush(fill))
         using (Pen edge = new Pen(selected ? Look.Accent : Look.Border, selected ? 2 * Zoom : 1))
         {
@@ -1537,34 +1386,37 @@ partial class MainForm
         }
     }
 
-    // The row of a folder: not a card, but a place to go into, drawn as the rows of the sidebar (wanted by the user on
-    // 28/10/2026: as cards, the folders looked like the texts with names). Lit under the pointer, or fully when a card
-    // dragged would go into it; the selected one tinted, with its mark. Its sign in the accent colour, its name, and at the
-    // right end, faint, a note (how many texts it holds itself, as the sidebar counts them) and the arrow that says it
-    // opens.
-    void DrawFolderRow(Graphics g, DrawItemEventArgs e, string name, string note)
+    // What is behind a row of the tree of Saved: lit under the pointer, tinted with its mark when selected. Returns its colour.
+    Color DrawTreeRow(Graphics g, Rectangle box, bool selected, float glow)
     {
-        bool selected = !Many && (e.State & DrawItemState.Selected) != 0;
-        float glow = e.Index == dropCard ? 1 : cardList.Glow.Of(e.Index);
-        Rectangle box = CardBox(e.Bounds);
         Look.DrawRow(g, box, cardList.BackColor, selected, glow);
         if (selected) Look.DrawMark(g, Look.MarkIn(box));
-        Color back = selected ? Look.Selected : Look.Blend(cardList.BackColor, Look.Soft, glow);
-        int inset = (int)(CardInset * Zoom), side = Look.EntryFont.Height, middle = box.Top + box.Height / 2;
-        int right = box.Right - inset, small = side * 3 / 4;
-        Look.Draw(g, Sign.Closed, new Rectangle(right - small, middle - small / 2, small, small), Look.Muted);
-        right -= small + (int)(PartGap * Zoom);
-        if (note != null)
+        return selected ? Look.Selected : Look.Blend(cardList.BackColor, Look.Soft, glow);
+    }
+
+    // A folder of the tree of Saved: the arrow that says whether what it holds is in sight, its sign in the accent colour,
+    // its name; closed, at the right end, how many texts it holds. Fully lit when what is dragged would go into it.
+    void DrawFolderRow(Graphics g, DrawItemEventArgs e, FolderCard card)
+    {
+        Rectangle box = CardBox(e.Bounds);
+        bool target = dropFolder != null && Texts.SameName(card.Folder.Name, dropFolder);
+        Color back = DrawTreeRow(g, box, !Many && (e.State & DrawItemState.Selected) != 0, target ? 1 : cardList.Glow.Of(e.Index));
+        int side = Look.EntryFont.Height, small = side * 3 / 4, gap = (int)(PartGap * Zoom);
+        int left = TreeLeft(box, card.Folder.Level), right = box.Right - (int)(CardInset * Zoom), top = box.Top + (box.Height - side) / 2;
+        if (card.Opens) Look.Draw(g, card.Closed ? Sign.Closed : Sign.Opened, new Rectangle(left, top + (side - small) / 2, small, small), Look.Muted);
+        left += side;
+        Look.Draw(g, Sign.FullFolder, new Rectangle(left, top, side, side), Look.Accent);
+        left += side + gap;
+        if (card.Closed && card.Count > 0)
         {
+            string note = card.Count.ToString();
             int wide = TextRenderer.MeasureText(g, note, Look.NoteFont, Size.Empty, MetaFlags & ~TextFormatFlags.EndEllipsis).Width;
-            TextRenderer.DrawText(g, note, Look.NoteFont, Rectangle.FromLTRB(right - wide, middle - side / 2, right, middle + side / 2),
-                Look.Blend(back, Look.Muted, MetaShare), MetaFlags);
-            right -= wide + (int)(BodyGap * Zoom);
+            TextRenderer.DrawText(g, note, Look.NoteFont, new Rectangle(right - wide, top, wide, side), Look.Blend(back, Look.Muted, MetaShare), MetaFlags);
+            right -= wide + gap;
         }
-        Look.Draw(g, Sign.FullFolder, new Rectangle(box.Left + inset, middle - side / 2, side, side), Look.Accent);
-        int left = box.Left + inset + side + (int)(PartGap * Zoom);
-        TextRenderer.DrawText(g, name, Look.EntryFont, Rectangle.FromLTRB(left, middle - side / 2, right, middle + side / 2),
-            Look.Ink, TextFormatFlags.VerticalCenter | LineFlags);
+        // Written where the texts inside it begin.
+        TextRenderer.DrawText(g, card.Folder.Label, Look.EntryFont, Rectangle.FromLTRB(left, top, right, top + side), Look.Ink,
+            TextFormatFlags.VerticalCenter | LineFlags);
     }
 
     // The name of a day, in its row among the cards or in the bar over them: low in it, with a thin line under it, across.
@@ -1840,7 +1692,7 @@ partial class MainForm
                     string html, rtf;
                     if (!entry.Picture && Rich.Kept(entry.Text, out html, out rtf)) clips.Change(entry.Id, null, entry.Text, html, rtf, folder);
                 }
-                clips.Reveal(folder);   // or its folder would not be seen in the sidebar
+                clips.Reveal(folder);   // or its folder would not be seen in the tree
                 transaction.Commit();
             }
         })) return;
@@ -1991,75 +1843,66 @@ partial class MainForm
             }
     }
 
+    // Opens a folder of the tree of Saved, or closes it; it stays selected, and found as it was left at the next start.
+    void ToggleCard(FolderCard card)
+    {
+        if (card == null || !card.Opens || !Change(delegate { clips.OpenFolder(card.Folder.FolderId, card.Closed); })) return;
+        card.Folder.Open = card.Closed;
+        ClearPicks();
+        cardList.SelectedItem = card;
+        Filter();
+    }
+
+    // The right arrow in the tree: a closed folder opens, an open one gives way to the first row in it.
+    void StepIn()
+    {
+        FolderCard card = SelectedFolder;
+        if (card == null) return;
+        if (card.Closed) ToggleCard(card);
+        else if (card.Opens || Sifted) Step(1);
+    }
+
+    // The left arrow: an open folder closes; from anything else, to the folder it is in.
+    void StepOut()
+    {
+        FolderCard card = SelectedFolder;
+        if (card != null && card.Opens && !card.Closed)
+        {
+            ToggleCard(card);
+            return;
+        }
+        Entry row = card != null ? card.Folder : Selected;
+        string above = row == null ? null : PlaceOf(row);
+        for (int i = cardList.SelectedIndex; above != null && i >= 0; i--)
+        {
+            FolderCard holder = cardList.Items[i] as FolderCard;
+            if (holder == null || !Texts.SameName(holder.Folder.Name, above)) continue;
+            cardList.SelectedIndex = i;
+            return;
+        }
+    }
+
     // Enter, or a double click: the entry on the clipboard, and back to the window the list hotkey was pressed in.
     void Accept()
     {
         if (SelectedFolder != null)
         {
-            OpenCard(SelectedFolder);
+            ToggleCard(SelectedFolder);
             return;
         }
         Entry entry = Selected;
         if (entry != null && !busy && !Many && Use(entry)) GoBack();   // of several cards picked, none is the one chosen
     }
 
-    // A folder among the cards opens as its row in the sidebar would; the folders it is in open too, so that its row is
-    // seen there.
-    void OpenCard(FolderCard card)
-    {
-        Entry folder = card.Folder;
-        if (!Change(delegate
-        {
-            for (string parent = Texts.Parent(folder.Name); parent != null; parent = Texts.Parent(parent))
-            {
-                Entry above = FolderEntry(parent);
-                if (above == null || above.Open) continue;
-                clips.OpenFolder(above.FolderId, true);
-                above.Open = true;
-            }
-        })) return;
-        savedOpen = true;
-        Place at = new Place(PlaceKind.Folder);
-        at.Path = folder.Name;
-        at.Id = folder.FolderId;
-        Go(at);
-    }
-
-    // From a folder to the one it is in, or to Saved. Elsewhere nothing.
-    void GoUp()
-    {
-        if (place.Kind == PlaceKind.Folder) GoUpTo(Texts.Parent(place.Path));
-    }
-
-    // From a folder to one it is in, or to Saved (null); the folder the way down went through is the one selected there.
-    void GoUpTo(string path)
-    {
-        if (place.Kind != PlaceKind.Folder) return;
-        string from = place.Path;
-        while (from != null && !Texts.SameName(Texts.Parent(from), path)) from = Texts.Parent(from);
-        Entry above = path == null ? null : FolderEntry(path);
-        Place at = new Place(path == null ? PlaceKind.Saved : PlaceKind.Folder);
-        at.Path = path;
-        if (above != null) at.Id = above.FolderId;
-        Go(at);
-        for (int i = 0; i < cardList.Items.Count; i++)
-        {
-            FolderCard card = cardList.Items[i] as FolderCard;
-            if (card == null || !Texts.SameName(card.Folder.Name, from)) continue;
-            cardList.SelectedIndex = i;
-            return;
-        }
-    }
-
-    // The menu of a folder among the cards: open it, or what the menu of its row in the sidebar does.
+    // The menu of a folder of the tree of Saved: a new text or folder in it, another name or place, or none.
     void WireCardMenu()
     {
-        ToolStripItem openItem = cardMenu.Items.Add(Strings.Open, null, delegate { OpenCard(SelectedFolder); });
+        Look.Mark(cardMenu.Items.Add(Strings.New, null, delegate { Edit(null); }), Sign.Plus);
+        Look.Mark(cardMenu.Items.Add(Strings.NewFolder, null, delegate { EditGroup(null); }), Sign.NewFolder);
         ToolStripItem renameItem = cardMenu.Items.Add(Strings.RenameDots, null, delegate { EditGroup(SelectedFolder.Folder.Name); });
         ToolStripMenuItem moveItem = new ToolStripMenuItem(Strings.MoveTo);
         cardMenu.Items.Add(moveItem);
         ToolStripItem deleteItem = cardMenu.Items.Add(Strings.Delete, null, delegate { DeleteFolder(SelectedFolder.Folder); });
-        Look.Mark(openItem, Sign.Open);
         Look.Mark(renameItem, Sign.Edit);
         Look.Mark(moveItem, Sign.Move);
         Look.Mark(deleteItem, Sign.Delete);
@@ -2236,7 +2079,7 @@ partial class MainForm
     // or to change a saved one.
     void Edit(Entry source)
     {
-        // A new text is proposed for the folder shown; any text can then be put elsewhere.
+        // A new text is proposed for the folder selected; any text can then be put elsewhere.
         string group = source != null ? source.Group : FolderHere();
         using (EditForm edit = new EditForm(source, group, GroupNames()))
         {
@@ -2269,7 +2112,7 @@ partial class MainForm
                             // A picture keeps itself.
                             clips.Change(source.Id, name, source.Picture ? null : edit.Content, edit.Html, edit.Rtf, folder);
                         }
-                        clips.Reveal(folder);   // or its folder would not be seen in the sidebar
+                        clips.Reveal(folder);   // or its folder would not be seen in the tree
                         transaction.Commit();
                     }
                 })) continue;
@@ -2281,10 +2124,10 @@ partial class MainForm
         Reload();
     }
 
-    // The folder something new goes into: the one shown, or else that of the selected saved text. Null for none.
+    // The folder something new goes into: the one selected, or that of the selected saved text. Null for none.
     string FolderHere()
     {
-        if (place.Kind == PlaceKind.Folder) return place.Path;
+        if (SelectedFolder != null) return SelectedFolder.Folder.Name;
         Entry entry = Selected;
         return entry != null && entry.Saved ? entry.Group : null;
     }
@@ -2322,7 +2165,7 @@ partial class MainForm
     }
 
     // Asks the name of a new folder and where it goes, or another name or place for the given one. A new
-    // folder is proposed inside the one shown.
+    // folder is proposed inside the one selected.
     void EditGroup(string old)
     {
         EditGroup(old, old != null ? Texts.Parent(old) : FolderHere(), this);
@@ -2349,20 +2192,12 @@ partial class MainForm
                 })) continue;
                 Say(string.Format(old == null ? Strings.FolderCreated : Texts.SameName(Texts.Parent(path), Texts.Parent(old))
                     ? Strings.FolderRenamed : Strings.FolderMoved, Shorten(Texts.Display(path))));
-                if (old != null) Follow(old, path);
                 made = path;
                 break;
             }
         }
-        if (old == null) savedOpen = true;   // the new folder is seen
         Reload();
         return made;
-    }
-
-    // A folder that was renamed or moved, or one inside it: if it is the one shown, it stays shown at its new path.
-    void Follow(string old, string path)
-    {
-        if (place.Kind == PlaceKind.Folder && Texts.Within(place.Path, old)) place.Path = path + place.Path.Substring(old.Length);
     }
 
     // Puts a saved text or a folder into a folder, which opens to show it, or out of them all.
@@ -2378,7 +2213,6 @@ partial class MainForm
         })) return;
         Say(group == null ? string.Format(Strings.LeftFolder, Shorten(entry.Label))
             : string.Format(Strings.InFolder, Shorten(entry.Label), Shorten(Texts.Display(group))));
-        if (entry.IsGroup) Follow(entry.Name, Texts.Join(group, Texts.Leaf(entry.Name)));
         Reload();
     }
 
@@ -2418,7 +2252,7 @@ partial class MainForm
     }
 
     // Deletes a folder, only the folder: what it holds is too easily a password to be deleted along. It moves up a
-    // level; if the folder was shown, or one inside it, Saved is shown.
+    // level.
     void DeleteFolder(Entry folder)
     {
         if (folder == null) return;
@@ -2430,7 +2264,6 @@ partial class MainForm
         if (!Ask(string.Format(Strings.AskDeleteFolder, Texts.Display(folder.Name))
             + (!holds ? "" : parent == null ? Strings.DeleteFolderTop : string.Format(Strings.DeleteFolderUp, Texts.Display(parent))))
             || !Change(delegate { clips.DeleteFolder(folder.FolderId); })) return;
-        if (place.Kind == PlaceKind.Folder && Texts.Within(place.Path, folder.Name)) place = new Place(PlaceKind.Saved);
         Reload();
     }
 
@@ -2501,12 +2334,11 @@ partial class MainForm
                 if (!cardList.Focused) break;   // in the search box, the text selected there
                 CopyPicked();
                 return true;
-            case BackKey:
-                if (!cardList.Focused) break;   // in the search box, it rubs out
-                GoUp();
-                return true;
-            case UpKeys:
-                GoUp();
+            case Keys.Right:
+            case Keys.Left:
+                if (!cardList.Focused || !place.HasSaved) break;   // in the search box, they move its cursor
+                if (keyData == Keys.Right) StepIn();
+                else StepOut();
                 return true;
         }
         return base.ProcessCmdKey(ref msg, keyData);

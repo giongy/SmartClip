@@ -5,13 +5,13 @@ static partial class Strings
 {
     static void Italian()
     {
-        ShiftName = "Maiusc"; DeleteKeyName = "Canc"; EnterKeyName = "Invio"; ArrowsName = "Su / Giù"; BackKeyName = "Backspace";
+        ShiftName = "Maiusc"; DeleteKeyName = "Canc"; EnterKeyName = "Invio"; ArrowsName = "Su / Giù"; SideArrowsName = "Destra / Sinistra";
         DayFormat = "dd/MM"; YearDayFormat = "dd/MM/yy";
         Quote = "«{0}»";
 
         TypeButton = "Digita gli appunti";
         SavedTitle = "Salvati"; PausedSuffix = " (in pausa)";
-        TextOne = "testo"; TextMany = "testi"; FolderOne = "cartella"; FolderMany = "cartelle";
+
         New = "Nuovo…"; SaveDots = "Salva…"; EditDots = "Modifica…"; RenameDots = "Rinomina…"; Delete = "Elimina";
         Options = "Opzioni"; SearchCue = "Cerca…";
         CountOf = "{0} di {1}";
@@ -31,6 +31,7 @@ static partial class Strings
         ShortcutsPlace = "Scorciatoie";
         ShortcutsTip = "Le voci con un numero, che le incolla da ovunque: un clic sul numero lo cambia o lo toglie.";
         NoShortcuts = "Nessuna scorciatoia: «{0}», nel menu di una voce, le dà un numero che la incolla da ovunque con {1}";
+        SavedOnTip = "Salvato il {0}";
         NumberTip = "{0} la incolla da ovunque: clic per cambiarlo o toglierlo";
         NarrowSideTip = "Riduce la barra laterale alle sue icone. Se ne può anche trascinare il bordo, per allargarla o stringerla.";
         WideSideTip = "Mostra di nuovo i nomi nella barra laterale.";
@@ -146,8 +147,8 @@ static partial class Strings
             + "La freccia a destra di una voce copiata ({2}) la tiene per un po' in cima all'elenco:\n"
             + "se ne va comunque quando scadono i suoi giorni. Ciò che deve restare, salvalo.\n"
             + "I testi salvati non scadono mai e sono cifrati per il tuo utente; con un nome, se ne\n"
-            + "vede solo il nome. Le loro cartelle stanno nella barra laterale; «" + NewFolder + "» ({3})\n"
-            + "sta sopra le loro schede: un testo ci entra trascinandolo sopra una, o con «" + MoveTo + "».\n"
+            + "vede solo il nome. Possono stare in cartelle; «" + NewFolder + "» ({3})\n"
+            + "sta sopra l'elenco: un testo ci entra trascinandolo sopra una, o con «" + MoveTo + "».\n"
             + "«{5}», nel menu del tasto destro, dà un numero alla voce: poi {4}\n"
             + "la incollano ovunque tu sia, senza aprire questa finestra.";
         PressKeys = "Premi i tasti…";
@@ -406,12 +407,12 @@ static partial class Strings
             "- «" + PinnedPlace + "»: solo le voci copiate tenute in alto.",
             "- «" + ShortcutsPlace + "»: le voci con un numero, copiate e salvate, in ordine di numero. Un clic sul numero di una "
                 + "scheda lo cambia o lo toglie, qui come altrove.",
-            "- «" + SavedTitle + "»: i testi salvati, per nome. Sotto ci sono le loro cartelle.",
+            "- «" + SavedTitle + "»: i testi salvati, per nome, nelle loro cartelle.",
             "- «" + SourcesPlace + "»: i programmi in cui hai copiato, prima quello della copia più recente, ognuno con la sua icona e quante voci vengono da "
                 + "lui. Un clic su uno mostra solo ciò che hai copiato lì; un clic su «" + SourcesPlace + "» apre o chiude l'elenco. "
                 + "I programmi di un server Citrix prendono tutti il nome di Citrix su questo PC, ma ognuno tiene la sua icona.",
             "Il pulsante in cima alla barra laterale la riduce alle sue icone, e le ridà i nomi: fermando il puntatore su "
-                + "un'icona ne leggi il nome, e ogni cartella mostra l'iniziale del suo nome. Trascinando il bordo tra la barra e le schede la allarghi o la stringi; "
+                + "un'icona ne leggi il nome. Trascinando il bordo tra la barra e le schede la allarghi o la stringi; "
                 + "stretta più di quanto può, si riduce alle icone.",
             "## Tipi di voce",
             "Le schede sopra le voci (" + AllKinds + ", " + TextKinds + ", " + CodeKinds + ", " + LinkKinds + ", "
@@ -522,32 +523,24 @@ static partial class Strings
 
             "# Le cartelle",
             "Quando i testi salvati diventano tanti puoi raccoglierli in cartelle, e le cartelle in altre cartelle. Stanno "
-                + "nella barra laterale, sotto «" + SavedTitle + "», e tra le schede, come in Esplora file: «" + SavedTitle
-                + "» mostra le sue cartelle e poi i testi fuori dalle cartelle, una cartella le cartelle e i testi che contiene "
-                + "direttamente, non quelli delle cartelle al suo interno. La ricerca guarda anche dentro le cartelle.",
+                + "in «" + SavedTitle + "», come in Esplora file: ogni cartella con le cartelle al suo interno e poi i suoi testi, e in "
+                + "fondo i testi fuori da tutte. La ricerca mostra solo ciò che trova, nelle sue cartelle.",
             "## Crearle e aprirle",
             "- «" + NewFolder + "» sta all'estremità destra delle schede dei tipi, sopra i testi salvati, e nel menu del "
                 + "tasto destro di una cartella "
-                + "(" + Key(Keys.Control | Keys.Shift | MainForm.NewKey) + "): nasce dentro la cartella mostrata, "
+                + "(" + Key(Keys.Control | Keys.Shift | MainForm.NewKey) + "): nasce dentro la cartella selezionata, "
                 + "ma nella sua finestra puoi scegliere dove metterla.",
             "- Nella finestra di un testo, in fondo al menu della sua cartella, «" + NewFolder + "» ne crea una subito e "
                 + "ci mette il testo.",
-            "- La scheda di una cartella la apre con un doppio clic o Invio, come un clic sulla sua riga nella barra laterale.",
-            "- Sopra le schede di una cartella c'è il percorso da «" + SavedTitle + "»: un clic su una cartella prima del suo "
-                + "nome torna lì (" + BackKeyName + " o " + Key(MainForm.UpKeys) + " salgono di una); ciò che trascini su una "
-                + "di loro va lì.",
-            "- La freccia all'estremità destra di una cartella che ne contiene altre la apre e la chiude; quella di «"
-                + SavedTitle + "» le mostra o le nasconde tutte. Un clic sulla riga fa lo stesso se è già quella mostrata, e la apre se è chiusa. Il numero dice quanti testi sono in una cartella stessa, "
-                + "non in quelle al suo interno; quello di «" + SavedTitle + "», quelli fuori dalle cartelle. Aperte e chiuse, "
-                + "le ritrovi come le hai lasciate.",
+            "- Un clic su una cartella, o Invio, la apre e la chiude; così anche le frecce, " + SideArrowsName + ". Chiusa, dice quanti "
+                + "testi contiene, compresi quelli delle cartelle al suo interno. Le ritrovi come le hai lasciate.",
             "## Spostare testi e cartelle",
-            "- La scheda di un testo salvato, o una cartella con tutto quello che contiene, dalla barra o dalle schede, si "
-                + "trascina su una cartella della barra o sulla scheda di una cartella; lasciata su «" + SavedTitle
-                + "», esce dalle cartelle.",
+            "- Un testo salvato, o una cartella con tutto quello che contiene, si trascina su una cartella, o su un testo che "
+                + "c'è dentro; lasciato sotto tutti, o su «" + SavedTitle + "» nella barra laterale, esce dalle cartelle.",
             "- «" + MoveTo + "», nel menu di un testo salvato o di una cartella, fa lo stesso. La stessa "
                 + "scelta c'è nella finestra in cui lo scrivi, a sinistra dei pulsanti.",
             "## Rinominarle ed eliminarle",
-            "- Nel menu del tasto destro di una cartella, nella barra o tra le schede, «" + RenameDots + "» le cambia il nome o il posto ed «" + Delete
+            "- Nel menu del tasto destro di una cartella, «" + RenameDots + "» le cambia il nome o il posto ed «" + Delete
                 + "» toglie la cartella soltanto: quello che conteneva, testi e cartelle, sale nella cartella che la "
                 + "conteneva, o resta tra i salvati fuori dalle cartelle.",
             "- Nel nome di una cartella non può esserci «" + Texts.Separator + "».",
@@ -584,6 +577,7 @@ static partial class Strings
             "F1\tApre questa guida.",
             ArrowsName + "\tScorre le voci, o i posti della barra laterale.",
             Key(Keys.Control | MainForm.AllKey) + "\tSeleziona tutte le schede; Ctrl o " + ShiftName + " con un clic, più d'una.",
+            SideArrowsName + "\tIn «" + SavedTitle + "», apre o chiude una cartella.",
             EnterKeyName + "\tSceglie la voce e torna alla finestra di partenza.",
             EscapeKeyName + "\tTorna alla finestra di partenza senza scegliere; con più schede selezionate, a una sola.",
             Key(Keys.Control | MainForm.SearchKey) + "\tPorta il cursore nella casella di ricerca.",

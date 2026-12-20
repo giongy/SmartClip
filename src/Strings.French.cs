@@ -5,14 +5,14 @@ static partial class Strings
 {
     static void French()
     {
-        ShiftName = "Maj"; DeleteKeyName = "Suppr"; EnterKeyName = "Entrée"; ArrowsName = "Haut / Bas"; EscapeKeyName = "Échap"; BackKeyName = "Retour arrière";
+        ShiftName = "Maj"; DeleteKeyName = "Suppr"; EnterKeyName = "Entrée"; ArrowsName = "Haut / Bas"; EscapeKeyName = "Échap"; SideArrowsName = "Droite / Gauche";
         DayFormat = "dd/MM"; YearDayFormat = "dd/MM/yy";
         Quote = "« {0} »";
         Megabytes = "{0} Mo"; Kilobytes = "{0} Ko";
 
         TypeButton = "Saisir le presse-papiers";
         SavedTitle = "Enregistrés"; PausedSuffix = " (en pause)";
-        TextOne = "texte"; TextMany = "textes"; FolderOne = "dossier"; FolderMany = "dossiers";
+
         New = "Nouveau…"; SaveDots = "Garder…"; EditDots = "Modifier…"; RenameDots = "Renommer…"; Delete = "Supprimer";
         Options = "Options"; SearchCue = "Rechercher…";
         CountOf = "{0} sur {1}";
@@ -32,6 +32,7 @@ static partial class Strings
         ShortcutsPlace = "Raccourcis";
         ShortcutsTip = "Les éléments avec un numéro, qui les colle depuis n'importe où : un clic sur le numéro le change ou le retire.";
         NoShortcuts = "Aucun raccourci : « {0} », dans le menu d'un élément, lui donne un numéro qui le colle depuis n'importe où avec {1}";
+        SavedOnTip = "Enregistré le {0}";
         NumberTip = "{0} le colle depuis n'importe où : cliquez pour le changer ou le retirer";
         NarrowSideTip = "Réduit la barre latérale à ses icônes. On peut aussi faire glisser son bord, pour l'élargir ou la rétrécir.";
         WideSideTip = "Affiche de nouveau les noms dans la barre latérale.";
@@ -152,8 +153,8 @@ static partial class Strings
             + "La flèche à droite d'un élément copié ({2}) le garde un moment en haut de la liste :\n"
             + "il part quand même quand ses jours expirent. Ce qui doit rester, enregistrez-le.\n"
             + "Les textes enregistrés n'expirent jamais et sont chiffrés pour votre utilisateur ; avec un\n"
-            + "nom, seul le nom est visible. Leurs dossiers sont dans la barre latérale ; « " + NewFolder + " »\n"
-            + "({3}) est au-dessus de leurs cartes : un texte y entre en le faisant glisser\n"
+            + "nom, seul le nom est visible. Ils peuvent être dans des dossiers ; « " + NewFolder + " »\n"
+            + "({3}) est au-dessus de la liste : un texte y entre en le faisant glisser\n"
             + "sur l'un d'eux, ou avec « " + MoveTo + " ».\n"
             + "« {5} », dans le menu du clic droit, donne un numéro à l'élément : ensuite {4}\n"
             + "le collent où que vous soyez, sans ouvrir cette fenêtre.";
@@ -422,13 +423,13 @@ static partial class Strings
             "- « " + PinnedPlace + " » : seulement les éléments copiés gardés en haut.",
             "- « " + ShortcutsPlace + " » : les éléments avec un numéro, copiés et enregistrés, par numéro. Un clic sur le numéro "
                 + "d'une carte le change ou le retire, ici comme ailleurs.",
-            "- « " + SavedTitle + " » : les textes enregistrés, par nom. En dessous se trouvent leurs dossiers.",
+            "- « " + SavedTitle + " » : les textes enregistrés, par nom, dans leurs dossiers.",
             "- « " + SourcesPlace + " » : les programmes dans lesquels vous avez copié, celui de la copie la plus récente d'abord, chacun avec son icône et le nombre "
                 + "d'éléments qui en viennent. Un clic sur l'un d'eux ne montre que ce que vous y avez copié ; un clic sur « "
                 + SourcesPlace + " » ouvre ou ferme la liste. Les programmes d'un serveur Citrix prennent tous le nom de Citrix "
                 + "sur ce PC, mais chacun garde son icône.",
             "Le bouton en haut de la barre latérale la réduit à ses icônes, et lui rend ses noms : en laissant le pointeur "
-                + "sur une icône, vous voyez son nom, et chaque dossier montre l'initiale de son nom. En faisant glisser le bord entre la barre et les cartes, vous l'élargissez "
+                + "sur une icône, vous voyez son nom. En faisant glisser le bord entre la barre et les cartes, vous l'élargissez "
                 + "ou la rétrécissez ; plus étroite qu'elle ne peut l'être, elle se réduit à ses icônes.",
             "## Types d'élément",
             "Les onglets au-dessus des cartes (" + AllKinds + ", " + TextKinds + ", " + CodeKinds + ", " + LinkKinds + ", "
@@ -545,33 +546,26 @@ static partial class Strings
 
             "# Les dossiers",
             "Quand les textes enregistrés deviennent nombreux, vous pouvez les regrouper en dossiers, et les dossiers "
-                + "dans d'autres dossiers. Ils sont dans la barre latérale, sous « " + SavedTitle + " », et parmi les "
-                + "cartes, comme dans l'Explorateur de fichiers : « " + SavedTitle + " » montre ses dossiers puis les textes "
-                + "hors des dossiers, un dossier les dossiers et les textes qu'il contient directement, pas ceux des dossiers "
-                + "qu'il contient. La recherche regarde aussi dans les dossiers.",
+                + "dans d'autres dossiers. Ils sont dans « " + SavedTitle + " », comme dans "
+                + "l'Explorateur de fichiers : chaque dossier avec les dossiers qu'il contient puis ses textes, et à la fin les "
+                + "textes hors de tous. La recherche ne montre que ce qu'elle trouve, dans ses dossiers.",
             "## Les créer et les ouvrir",
             "- « " + NewFolder + " » est à l'extrémité droite des onglets des types, au-dessus des textes enregistrés, "
                 + "et dans le menu du clic droit d'un dossier "
                 + "(" + Key(Keys.Control | Keys.Shift | MainForm.NewKey) + ") : il est créé dans le dossier "
-                + "affiché, mais sa fenêtre permet de choisir où le mettre.",
+                + "sélectionné, mais sa fenêtre permet de choisir où le mettre.",
             "- Dans la fenêtre d'un texte, à la fin du menu de son dossier, « " + NewFolder + " » en crée un aussitôt et y "
                 + "met le texte.",
-            "- La carte d'un dossier l'ouvre par un double clic ou Entrée, comme un clic sur sa ligne dans la barre latérale.",
-            "- Au-dessus des cartes d'un dossier se trouve le chemin depuis « " + SavedTitle + " » : un clic sur un dossier "
-                + "avant son nom y revient (" + BackKeyName + " ou " + Key(MainForm.UpKeys) + " remontent d'un niveau) ; ce que "
-                + "vous glissez sur l'un d'eux va là.",
-            "- La flèche à l'extrémité droite d'un dossier qui en contient d'autres l'ouvre et le ferme ; celle de « "
-                + SavedTitle + " » les montre ou les cache tous. Un clic sur la ligne fait de même si elle est déjà affichée, et l'ouvre si elle est fermée. Le nombre dit combien de textes sont dans le dossier même, "
-                + "pas dans ceux qu'il contient ; celui de « " + SavedTitle + " », ceux hors des dossiers. Ouverts ou fermés, "
-                + "vous les retrouvez comme vous les avez laissés.",
+            "- Un clic sur un dossier, ou Entrée, l'ouvre et le ferme ; les flèches aussi, " + SideArrowsName + ". Fermé, il dit "
+                + "combien de textes il contient, ceux des dossiers qu'il contient compris. Vous les retrouvez comme vous les "
+                + "avez laissés.",
             "## Déplacer textes et dossiers",
-            "- La carte d'un texte enregistré, ou un dossier avec tout son contenu, de la barre ou parmi les cartes, se fait "
-                + "glisser sur un dossier de la barre ou sur la carte d'un dossier ; lâché sur « " + SavedTitle
-                + " », il sort des dossiers.",
+            "- Un texte enregistré, ou un dossier avec tout son contenu, se fait glisser sur un dossier, ou sur un texte qui y "
+                + "est ; lâché sous tous, ou sur « " + SavedTitle + " » dans la barre latérale, il sort des dossiers.",
             "- « " + MoveTo + " », dans le menu d'un texte enregistré ou d'un dossier, fait de même. Le "
                 + "même choix est dans la fenêtre où vous l'écrivez, à gauche des boutons.",
             "## Les renommer et les supprimer",
-            "- Dans le menu du clic droit d'un dossier, dans la barre ou parmi les cartes, « " + RenameDots + " » change son nom ou sa place et « " + Delete
+            "- Dans le menu du clic droit d'un dossier, « " + RenameDots + " » change son nom ou sa place et « " + Delete
                 + " » retire seulement le dossier : son contenu, textes et dossiers, remonte dans le dossier qui le "
                 + "contenait, ou reste parmi les textes enregistrés hors des dossiers.",
             "- Le nom d'un dossier ne peut pas contenir « " + Texts.Separator + " ».",
@@ -609,6 +603,7 @@ static partial class Strings
             "F1\tOuvre ce guide.",
             ArrowsName + "\tParcourt les éléments, ou les endroits de la barre latérale.",
             Key(Keys.Control | MainForm.AllKey) + "\tSélectionne toutes les cartes ; Ctrl ou " + ShiftName + " avec un clic, plusieurs.",
+            SideArrowsName + "\tDans « " + SavedTitle + " », ouvre ou ferme un dossier.",
             EnterKeyName + "\tChoisit l'élément et revient à la fenêtre de départ.",
             EscapeKeyName + "\tRevient à la fenêtre de départ sans choisir ; avec plusieurs cartes sélectionnées, à une seule.",
             Key(Keys.Control | MainForm.SearchKey) + "\tAmène le curseur dans la zone de recherche.",

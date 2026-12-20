@@ -575,7 +575,7 @@ static class TestProgram
             tabs.Selected = 0;
             foreach (PlaceKind kind in new PlaceKind[] { PlaceKind.Saved, PlaceKind.Pinned, PlaceKind.Shortcuts, PlaceKind.History })
             {
-                GoTo(form, kind, null);
+                GoTo(form, kind);
                 Timed("the place " + kind, 50, delegate { filter.Invoke(form, null); });
             }
             form.Close();
@@ -2409,13 +2409,13 @@ static class TestProgram
             Sample s = Sample.Current;
             ListBox nav = (ListBox)typeof(MainForm).GetField("navList", hidden).GetValue(form);
             ListBox home = (ListBox)typeof(MainForm).GetField("homeList", hidden).GetValue(form);
-            Console.WriteLine("[{0}] the sidebar: history on its own, then pinned, shortcuts, saved with its folders, the programs: {1} rows",
+            Console.WriteLine("[{0}] the sidebar: history on its own, then pinned, shortcuts, saved, the programs: {1} rows",
                 home.Items.Count == 1 && ((Place)home.Items[0]).Kind == PlaceKind.History && home.Bottom == nav.Top
-                && nav.Items.Count == 10 && ((Place)nav.Items[1]).Kind == PlaceKind.Shortcuts && ((Place)nav.Items[1]).Count == 3
-                && ((Place)nav.Items[3]).Label == s.Home && ((Place)nav.Items[5]).Level == 2 && ((Place)nav.Items[6]).Kind == PlaceKind.Sources
-                && ((Place)nav.Items[7]).Origin != null ? "PASS" : "FAIL", nav.Items.Count);
+                && nav.Items.Count == 7 && ((Place)nav.Items[1]).Kind == PlaceKind.Shortcuts && ((Place)nav.Items[1]).Count == 3
+                && ((Place)nav.Items[2]).Kind == PlaceKind.Saved && ((Place)nav.Items[3]).Kind == PlaceKind.Sources
+                && ((Place)nav.Items[4]).Origin != null ? "PASS" : "FAIL", nav.Items.Count);
             // The shortcuts: the entries with a number, copied and saved, by number, without days.
-            GoTo(form, PlaceKind.Shortcuts, null);
+            GoTo(form, PlaceKind.Shortcuts);
             List<Entry> numberedCards = Cards(cards);
             // The number on a card is a part of its own, which a click acts on.
             CardParts numberParts = (CardParts)typeof(MainForm).GetMethod("Lay", hidden).Invoke(form, new object[] { numberedCards[0], cards.GetItemRectangle(0) });
@@ -2425,72 +2425,85 @@ static class TestProgram
                 && cards.Items.Count == 3 && numberedCards[0].Number == 1 && numberedCards[1].Number == 2 && numberedCards[2].Number == 3
                 && numberedCards.Exists(delegate(Entry e) { return !e.Saved; }) && numberPart ? "PASS" : "FAIL");
             Save(form, path + "-shortcuts.png");
-            // As in File Explorer: Saved has its folders first, then the texts outside them; a folder the folders and the
-            // texts in it itself.
-            GoTo(form, PlaceKind.Saved, null);
-            // A thin line between the two, no names over them; over them Saved alone, counting both.
+            // Saved is a tree, as in File Explorer: each folder with those inside it and then its texts, last the texts outside
+            // them; none of it selected, nothing over it. The folders are not in the sidebar, which counts all the texts.
+            GoTo(form, PlaceKind.History);   // the text selected among the shortcuts would stay selected
+            GoTo(form, PlaceKind.Saved);
             Label countLabel = (Label)typeof(MainForm).GetField("count", hidden).GetValue(form);
-            Trail trail = (Trail)typeof(MainForm).GetField("trail", hidden).GetValue(form);
-            bool savedOnly = Cards(cards).Count == 1 && Cards(cards)[0].Saved && Cards(cards)[0].Group == null && cards.Items.Count == 4
-                && ((FolderCard)cards.Items[0]).Folder.Label == s.Home && ((FolderCard)cards.Items[1]).Folder.Label == s.Work
-                && typeof(MainForm).GetField("topDay", hidden).GetValue(form) == null && cards.Items[2] is Rule
-                && countLabel.Text == "" && trail.Paths.Count == 1 && trail.Paths[0] == null
-                && trail.Note == string.Format(Strings.CountBoth, "2 " + Strings.FolderMany, "1 " + Strings.TextOne);
+            string serversPath = s.Work + Texts.Separator + s.Servers;
+            FolderCard closedHome = cards.Items[0] as FolderCard;
+            bool tree = cards.Items.Count == 6 && !dayBar.Visible && cards.SelectedIndex < 0 && FolderAt(cards, 0) == s.Home
+                && closedHome.Closed && closedHome.Count == 1 && FolderAt(cards, 1) == s.Work && FolderAt(cards, 2) == serversPath
+                && ((Entry)cards.Items[3]).Label == s.TestServer && ((Entry)cards.Items[4]).Label == s.Address
+                && ((Entry)cards.Items[5]).Group == null && countLabel.Text == "4" && ((Place)nav.Items[2]).Count == 4;
             Save(form, path + "-saved.png");
-            GoTo(form, PlaceKind.Folder, s.Work);
-            // The title says Saved; over the cards of a folder the way there, from Saved, with what it holds after its name.
-            Label titleLabel = (Label)typeof(MainForm).GetField("title", hidden).GetValue(form);
-            bool inWork = Cards(cards).Count == 1 && cards.Items.Count == 3 && cards.Items[1] is Rule
-                && ((FolderCard)cards.Items[0]).Folder.Label == s.Servers && ((FolderCard)cards.Items[0]).Count == 1
-                && trail.Paths.Count == 2 && trail.Paths[0] == null && trail.Paths[1] == s.Work && trail.Width > 0
-                && titleLabel.Text == Strings.SavedTitle && countLabel.Text == ""
-                && trail.Note == string.Format(Strings.CountBoth, "1 " + Strings.FolderOne, "1 " + Strings.TextOne);
-            Save(form, path + "-folder.png");
-            GoTo(form, PlaceKind.Pinned, null);
-            bool pinnedOnly = Cards(cards).Count == 1 && Cards(cards)[0].Pinned;
-            Console.WriteLine("[{0}] saved and a folder with their folders and their own texts, pinned", savedOnly && inWork && pinnedOnly ? "PASS" : "FAIL");
-            // The card of a folder opens it, as Enter does; a search in Saved finds the texts inside the folders too, and no folder.
-            GoTo(form, PlaceKind.Folder, s.Work);
-            cards.SelectedIndex = 0;
+            // Each text begins under the sign of the folders beside it, further in the deeper it is.
+            MethodInfo lay = typeof(MainForm).GetMethod("Lay", hidden);
+            int[] lefts = new int[3];
+            for (int i = 0; i < 3; i++)
+                lefts[i] = ((CardParts)lay.Invoke(form, new object[] { cards.Items[3 + i], cards.GetItemRectangle(3 + i) })).Body.Left;
+            tree &= lefts[0] > lefts[1] && lefts[1] > lefts[2] && lefts[0] - lefts[1] == lefts[1] - lefts[2];
+            Console.WriteLine("[{0}] saved is a tree of folders and texts, the folders no longer in the sidebar", tree ? "PASS" : "FAIL");
+            // A click opens and closes a folder with all it holds, and leaves it selected; so do Enter and the arrows; the choice is
+            // in the database, and what is put in a closed folder opens it.
+            Rectangle homeRow = cards.GetItemRectangle(0);
+            cards.SelectedIndex = 0;   // as Windows does at the press
+            ClickAt(cards, new Point(homeRow.Left + 80, homeRow.Top + homeRow.Height / 2));
+            bool folds = cards.Items.Count == 7 && !((FolderCard)cards.Items[0]).Closed && cards.SelectedIndex == 0
+                && ((Entry)cards.Items[1]).Label == s.Wifi;
+            cards.SelectedIndex = 2;
             typeof(MainForm).GetMethod("Accept", hidden).Invoke(form, null);
-            Place inside = (Place)typeof(MainForm).GetField("place", hidden).GetValue(form);
-            bool intoServers = inside.Kind == PlaceKind.Folder && inside.Path == s.Work + Texts.Separator + s.Servers
-                && Cards(cards).Count == 1 && Cards(cards)[0].Label == s.TestServer && ((ListBox)nav).SelectedItem == inside;
-            Save(form, path + "-subfolder.png");
-            // The way there says both folders above; going up goes to the folder above, with the one left selected; and from
-            // there to Saved. Saved, from the way there, goes up two at once, with the folder the way went through selected.
-            bool backUp = trail.Paths.Count == 3 && trail.Paths[0] == null && trail.Paths[1] == s.Work && trail.Paths[2] == inside.Path;
-            typeof(MainForm).GetMethod("GoUp", hidden).Invoke(form, null);
-            Place above = (Place)typeof(MainForm).GetField("place", hidden).GetValue(form);
-            backUp &= above.Kind == PlaceKind.Folder && above.Path == s.Work && cards.SelectedItem is FolderCard
-                && ((FolderCard)cards.SelectedItem).Folder.Label == s.Servers;
-            typeof(MainForm).GetMethod("GoUp", hidden).Invoke(form, null);
-            backUp &= ((Place)typeof(MainForm).GetField("place", hidden).GetValue(form)).Kind == PlaceKind.Saved
-                && ((FolderCard)cards.SelectedItem).Folder.Label == s.Work && trail.Paths.Count == 1;
-            GoTo(form, PlaceKind.Folder, inside.Path);
-            typeof(MainForm).GetMethod("GoUpTo", hidden).Invoke(form, new object[] { null });
-            backUp &= ((Place)typeof(MainForm).GetField("place", hidden).GetValue(form)).Kind == PlaceKind.Saved
-                && ((FolderCard)cards.SelectedItem).Folder.Label == s.Work;
-            Console.WriteLine("[{0}] the way there, and up to the folder above, to saved, two at once, the folder left selected",
-                backUp ? "PASS" : "FAIL");
-            GoTo(form, PlaceKind.Saved, null);
+            folds &= cards.Items.Count == 4 && ((FolderCard)cards.Items[2]).Closed && ((FolderCard)cards.Items[2]).Count == 2 && cards.SelectedIndex == 2;
+            Save(form, path + "-closed.png");
+            typeof(MainForm).GetMethod("Reload", hidden).Invoke(form, null);
+            folds &= cards.Items.Count == 4 && cards.SelectedIndex == 2;
+            MethodInfo stepIn = typeof(MainForm).GetMethod("StepIn", hidden), stepOut = typeof(MainForm).GetMethod("StepOut", hidden);
+            stepIn.Invoke(form, null);
+            folds &= cards.Items.Count == 7 && cards.SelectedIndex == 2;
+            stepIn.Invoke(form, null);
+            stepIn.Invoke(form, null);   // into the folder inside, then onto its text
+            folds &= cards.SelectedItem is Entry && ((Entry)cards.SelectedItem).Label == s.TestServer;
+            stepOut.Invoke(form, null);
+            folds &= FolderAt(cards, cards.SelectedIndex) == serversPath;
+            stepOut.Invoke(form, null);   // closes it
+            folds &= cards.Items.Count == 6 && ((FolderCard)cards.SelectedItem).Closed;
+            Entry outside = (Entry)cards.Items[cards.Items.Count - 1];
+            MethodInfo moveTo = typeof(MainForm).GetMethod("MoveTo", hidden);
+            moveTo.Invoke(form, new object[] { outside, serversPath });
+            folds &= cards.Items.Count == 7 && Cards(cards).Find(delegate(Entry e) { return e.Id == outside.Id; }).Group == serversPath;
+            moveTo.Invoke(form, new object[] { Cards(cards).Find(delegate(Entry e) { return e.Id == outside.Id; }), null });
+            Console.WriteLine("[{0}] a folder of the tree opens and closes, with a click, Enter and the arrows, and opens for what is put in it",
+                folds && ((Entry)cards.Items[6]).Id == outside.Id ? "PASS" : "FAIL");
+            // Something new goes into the folder selected, or that of the text selected.
+            MethodInfo folderHere = typeof(MainForm).GetMethod("FolderHere", hidden);
+            cards.SelectedIndex = 2;
+            bool into = (string)folderHere.Invoke(form, null) == s.Work;
+            cards.SelectedIndex = 4;
+            into &= (string)folderHere.Invoke(form, null) == serversPath;
+            Console.WriteLine("[{0}] something new goes into the folder selected", into ? "PASS" : "FAIL");
+            GoTo(form, PlaceKind.Pinned);
+            bool pinnedOnly = Cards(cards).Count == 1 && Cards(cards)[0].Pinned;
+            Console.WriteLine("[{0}] only the entries kept at the top", pinnedOnly ? "PASS" : "FAIL");
+            GoTo(form, PlaceKind.Saved);
+            // A search in Saved leaves only the folders that have something, all open, and selects the first text found.
             TextBox savedSearch = (TextBox)typeof(MainForm).GetField("search", hidden).GetValue(form);
             savedSearch.Text = s.TestServer;
-            bool foundInside = Cards(cards).Count == 1 && Cards(cards)[0].Label == s.TestServer && cards.Items.Count == 1;
+            bool foundInside = cards.Items.Count == 3 && FolderAt(cards, 0) == s.Work && FolderAt(cards, 1) == serversPath
+                && cards.SelectedIndex == 2 && Cards(cards)[0].Label == s.TestServer;
             savedSearch.Text = "";
-            Console.WriteLine("[{0}] the card of a folder opens it; a search in saved looks inside the folders", intoServers && foundInside ? "PASS" : "FAIL");
+            Console.WriteLine("[{0}] a search in saved finds the texts in the folders, under their names", foundInside ? "PASS" : "FAIL");
             // The programs from that of the latest copy: PowerShell, then Edge.
-            bool byTime = ((Place)nav.Items[7]).Origin.Name.Contains("PowerShell");
-            nav.SelectedIndex = 8;
+            bool byTime = ((Place)nav.Items[4]).Origin.Name.Contains("PowerShell");
+            nav.SelectedIndex = 5;
             bool fromEdge = Cards(cards).Count == 2 && byTime;
-            GoTo(form, PlaceKind.History, null);
+            GoTo(form, PlaceKind.History);
             TabStrip tabs = (TabStrip)typeof(MainForm).GetField("tabs", hidden).GetValue(form);
             tabs.Selected = 3;   // links
             bool links = Cards(cards).Count == 1 && Cards(cards)[0].Category == Category.Link;
             tabs.Selected = 0;
             Console.WriteLine("[{0}] a program, and a category of the tabs", fromEdge && links ? "PASS" : "FAIL");
             // The list hotkey opens on All, every kind, wherever the list was left (unless an option says otherwise).
-            GoTo(form, PlaceKind.Folder, s.Work);
+            GoTo(form, PlaceKind.Saved);
             tabs.Selected = 3;
             typeof(MainForm).GetMethod("ShowHistory", hidden).Invoke(form, null);
             Place opened = (Place)typeof(MainForm).GetField("place", hidden).GetValue(form);
@@ -2514,7 +2527,7 @@ static class TestProgram
             find.Text = s.TestServer;
             // The name over them is a row, or, with no copied entry found before them, in the bar over the cards.
             Heading over = cards.Items.Count >= 2 && cards.Items[cards.Items.Count - 2] is Heading ? (Heading)cards.Items[cards.Items.Count - 2]
-                : (Heading)typeof(MainForm).GetField("topDay", hidden).GetValue(form);
+                : typeof(MainForm).GetField("topDay", hidden).GetValue(form) as Heading;
             Entry selectedFound = cards.SelectedItem as Entry;
             bool searched = over != null && over.Text == Strings.SavedTitle && selectedFound != null && selectedFound.Saved
                 && selectedFound.Label == s.TestServer;
@@ -2535,16 +2548,6 @@ static class TestProgram
             find.Text = "";
             Console.WriteLine("[{0}] a search in the history finds the saved texts too, under their name, and nothing saved without one",
                 searched && !Cards(cards).Exists(delegate(Entry e) { return e.Saved; }) ? "PASS" : "FAIL");
-
-            // A closed folder hides the folders inside it too, in the sidebar.
-            List<Entry> sample = (List<Entry>)typeof(MainForm).GetField("entries", hidden).GetValue(form);
-            Entry work = sample.Find(delegate(Entry e) { return e.IsGroup && e.Name == s.Work; });
-            work.Open = false;
-            typeof(MainForm).GetMethod("Filter", hidden).Invoke(form, null);
-            int closedRows = nav.Items.Count;
-            work.Open = true;
-            typeof(MainForm).GetMethod("Filter", hidden).Invoke(form, null);
-            Console.WriteLine("[{0}] a closed folder hides those inside it: {1} rows", closedRows == 9 ? "PASS" : "FAIL", closedRows);
 
             // The sidebar reduced to its signs leaves its room to the pane, with the same rows, and gets it back; its
             // width, as dragged, stays between its least and the room the pane leaves it.
@@ -2647,13 +2650,13 @@ static class TestProgram
             sampleClips.Save(pictureId, s.Remote, 0);
             typeof(MainForm).GetMethod("Reload", hidden).Invoke(form, null);
             int copiedLeft = Cards(cards).FindAll(delegate(Entry e) { return !e.Saved; }).Count;   // gone from the history
-            GoTo(form, PlaceKind.Saved, null);
+            GoTo(form, PlaceKind.Saved);
             Application.DoEvents();
             Save(form, path + "-saved-picture.png");
             Entry savedPicture = Cards(cards).Find(delegate(Entry e) { return e.Picture; });
             Console.WriteLine("[{0}] a saved picture shows its preview and its name", savedPicture != null && savedPicture.Saved
                 && savedPicture.Preview != null && savedPicture.Label == s.Remote && copiedLeft == 4 ? "PASS" : "FAIL");
-            GoTo(form, PlaceKind.History, null);
+            GoTo(form, PlaceKind.History);
             FillSample(form);
 
             // The window of the options, never shown yet, follows a change of theme all the same.
@@ -2850,7 +2853,7 @@ static class TestProgram
 
             // Several copied entries moved into a folder are saved there, without a name, each in its own row, a picture
             // too, and one of the last copies as it came, formatted; the history has none left, and no bar of the day.
-            GoTo(form, PlaceKind.History, null);
+            GoTo(form, PlaceKind.History);
             List<Entry> moving = Cards(cards);
             Entry plainText = moving.Find(delegate(Entry e) { return !e.Picture && e.Category == Category.Text; });
             DataObject formattedCopy = new DataObject();
@@ -3028,7 +3031,7 @@ static class TestProgram
             // Reduced to its signs, the sidebar says the name of the row the pointer rests on, on its right.
             ListBox side = (ListBox)typeof(MainForm).GetField("navList", hidden).GetValue(form);
             typeof(MainForm).GetMethod("NarrowSide", hidden).Invoke(form, new object[] { true });
-            typeof(MainForm).GetMethod("RowTip", hidden).Invoke(form, new object[] { side, 3, Sample.Current.Home, false });
+            typeof(MainForm).GetMethod("RowTip", hidden).Invoke(form, new object[] { side, 3, Strings.SourcesPlace, false });
             for (DateTime until = DateTime.Now.AddSeconds(1); DateTime.Now < until; System.Threading.Thread.Sleep(20)) Application.DoEvents();
             Snap(form, path + "-real-narrow.png");
             typeof(MainForm).GetMethod("NarrowSide", hidden).Invoke(form, new object[] { false });
@@ -3084,7 +3087,7 @@ static class TestProgram
             ListBox saved = (ListBox)typeof(MainForm).GetField("cardList", hidden).GetValue(form);
             ContextMenuStrip listMenu = (ContextMenuStrip)typeof(MainForm).GetField("listMenu", hidden).GetValue(form);
             // A text without a number, not a folder, which has no numbers to take: in its folder, not in the history.
-            GoTo(form, PlaceKind.Folder, Sample.Current.Work);
+            GoTo(form, PlaceKind.Saved);
             saved.SelectedIndex = RowOf(saved, delegate(Entry e) { return e.Label == Sample.Current.Address; });
             listMenu.Show(saved, new Point(40, 60));
             foreach (ToolStripItem item in listMenu.Items)
@@ -3096,7 +3099,7 @@ static class TestProgram
             }
             SnapArea(new Rectangle(saved.PointToScreen(Point.Empty).X, form.Top + 100, 640, 420), path + "-real-number.png");
             listMenu.Close();
-            GoTo(form, PlaceKind.History, null);
+            GoTo(form, PlaceKind.History);
             ToolTip tips = (ToolTip)typeof(MainForm).GetField("tips", hidden).GetValue(form);
             Control typing = (Control)typeof(MainForm).GetField("typeButton", hidden).GetValue(form);
             tips.Show(tips.GetToolTip(typing), typing, -200, -40);
@@ -3164,12 +3167,25 @@ static class TestProgram
                 backdrop.Show();
                 form.Location = new Point(windowLeft, area.Top + (area.Height - form.Height) / 2);
                 form.BringToFront();   // above the backdrop, which came later
+                // The taskbar can come above the backdrop when another program has the foreground: raised until it does not.
+                Stopwatch raising = Stopwatch.StartNew();
+                while (!Covers(backdrop) && raising.ElapsedMilliseconds < 5000)
+                {
+                    backdrop.BringToFront();
+                    form.BringToFront();
+                    Application.DoEvents();
+                    Thread.Sleep(50);
+                }
+                bool covered = true;
                 Action<int, string> snap = delegate(int page, string name)
                 {
                     Cursor.Position = new Point(area.Left + 1, area.Bottom - 2);   // nothing lit under the pointer
                     backdrop.Page = page;
                     backdrop.Invalidate();
                     SnapArea(area, System.IO.Path.Combine(pictures, name));
+                    if (Covers(backdrop)) return;
+                    Console.WriteLine("FAIL: the taskbar shows in {0}", name);
+                    covered = false;
                 };
                 // A window of the program in the middle of the main one.
                 Action<Form> over = delegate(Form window)
@@ -3278,6 +3294,7 @@ static class TestProgram
                 Look.Switch(false);
                 snap(7, "9-light.png");
                 Look.Switch(true);
+                if (!covered) return 1;
             }
         }
         Console.WriteLine("pictures in {0}", pictures);
@@ -3309,6 +3326,17 @@ static class TestProgram
         int length = BitConverter.ToInt32(bytes, best + 8), offset = BitConverter.ToInt32(bytes, best + 12);
         using (System.IO.MemoryStream png = new System.IO.MemoryStream(bytes, offset, length))
         using (Image icon = Image.FromStream(png)) return new Bitmap(icon);   // a copy: the stream goes
+    }
+
+    [DllImport("user32.dll")]
+    static extern IntPtr WindowFromPoint(Point at);
+
+    // Whether the backdrop is what the screen shows along its bottom, where the taskbar is.
+    static bool Covers(Form backdrop)
+    {
+        for (int x = backdrop.Left + 10; x < backdrop.Right; x += 50)
+            if (WindowFromPoint(new Point(x, backdrop.Bottom - 20)) != backdrop.Handle) return false;
+        return true;
     }
 
     static void SnapArea(Rectangle area, string path)
@@ -3405,6 +3433,13 @@ static class TestProgram
             : new Size((int)Math.Round(form.Width / Look.Zoom) + wider, (int)Math.Round(form.Height / Look.Zoom)));
     }
 
+    // The path of the folder whose name a row of the cards is, or null.
+    static string FolderAt(ListBox cards, int row)
+    {
+        FolderCard card = row < 0 || row >= cards.Items.Count ? null : cards.Items[row] as FolderCard;
+        return card == null ? null : card.Folder.Name;
+    }
+
     // The entries of the cards, without the names of the days.
     static List<Entry> Cards(ListBox cards)
     {
@@ -3447,7 +3482,7 @@ static class TestProgram
         List<int> heights = new List<int>();
         foreach (PlaceKind kind in new PlaceKind[] { PlaceKind.Saved, PlaceKind.History })
         {
-            GoTo(form, kind, null);
+            GoTo(form, kind);
             for (int i = 0; i < cards.Items.Count; i++)
                 if (cards.Items[i] is Entry && !heights.Contains(cards.GetItemHeight(i))) heights.Add(cards.GetItemHeight(i));
         }
@@ -3455,10 +3490,9 @@ static class TestProgram
     }
 
     // Shows a place of the sidebar, as a click on it does.
-    static void GoTo(MainForm form, PlaceKind kind, string path)
+    static void GoTo(MainForm form, PlaceKind kind)
     {
         Place place = new Place(kind);
-        place.Path = path;
         typeof(MainForm).GetMethod("Go", BindingFlags.NonPublic | BindingFlags.Instance).Invoke(form, new object[] { place });
     }
 

@@ -318,13 +318,9 @@ condiviso su GitHub).
   prima erano due colonne affiancate, copiati e salvati). A sinistra la barra laterale (`navList`,
   `MainForm.Nav.cs`): «Cronologia» (`PlaceKind.History`, fino alla 4.3.5 «Tutti»), «In alto» (i copiati con la
   freccia), «Scorciatoie» (`PlaceKind.Shortcuts`: le voci con un numero, copiate e salvate, per numero, senza giorni;
-  voluto dall'utente il 19/10/2026 per vederle e gestirle in un posto solo; `Sieve.Numbered`), «Salvati» con sotto l'albero delle cartelle, «Provenienza» con sotto i programmi (icona e quante voci),
-  ognuno un `Place`; la freccia a destra di una riga apre
-  e chiude ciò che ha sotto (Salvati e Provenienza nelle impostazioni `SavedOpen`, `SourcesOpen`; le cartelle nel
-  database), un clic su «Provenienza» pure; su «Salvati» o su una cartella con sottocartelle il clic la mostra e la apre se è chiusa, e su quella già mostrata la apre o chiude, come NavigationView (voluto dall'utente il 07/11/2026: solo «Provenienza» si apriva al clic; `wasShown`, letto da `RowList.Pressing` prima che Windows selezioni la riga). Ridotta, una linea sottile sopra «Salvati» e sopra «Provenienza» separa
-  cartelle e programmi, che con le sole icone si confondevano, e ogni cartella è piena (`Sign.FullFolder`) con
-  l'iniziale del nome ritagliata nel colore della riga (`InitialShare`, `InitialDrop`; voluto dall'utente il 19/10/2026:
-  tutte uguali, non si distinguevano; nella cartella vuota la lettera toccava i bordi); con i nomi, un nome tagliato compare intero nel
+  voluto dall'utente il 19/10/2026 per vederle e gestirle in un posto solo; `Sieve.Numbered`), «Salvati» (tutti i testi salvati; le cartelle non stanno più qui, vedi l'albero sotto), «Provenienza» con sotto i programmi (icona e quante voci),
+  ognuno un `Place`; un clic su «Provenienza» apre e chiude i programmi (impostazione `SourcesOpen`). Ridotta, una linea sottile sopra «Provenienza» separa i programmi dai posti; con i
+  nomi, un nome tagliato compare intero nel
   suggerimento (`NameCut`, `RowTip`; `PlaceParts` misura la riga per disegno e suggerimento). «Cronologia» sta da sola in un elenco suo (`homeList`), sopra
   `navList`, così resta sempre in vista e a scorrere sono gli altri posti, da «In alto» (voluto dall'utente il
   28/10/2026); `FillNav` riempie tutti e due e seleziona in uno solo, le frecce passano dall'uno all'altro. Sotto, dopo
@@ -333,7 +329,7 @@ condiviso su GitHub).
   `OnPaintBackground` della finestra, che per il resto è la barra laterale): titolo del posto con accanto, piccolo e grigio, il conteggio (`PlaceTitle`,
   sulla stessa linea di base; prima stava all'altro capo del pannello) e all'altro capo della stessa riga «Digita gli
   appunti», il comando principale; sotto la ricerca, da sola, a tutta larghezza; poi le schede dei tipi (`tabs`, `TabStrip`: Tutti, Testo, Codice, Link, Immagini, scelte dell'utente),
-  con alla loro estremità destra ciò che aggiunge all'elenco: «Nuovo…» in fondo e, su «Salvati» e nelle cartelle, «Nuova
+  con alla loro estremità destra ciò che aggiunge all'elenco: «Nuovo…» in fondo e, su «Salvati», «Nuova
   cartella…» prima di lui (`PlaceNewButtons`; se le schede non lasciano posto ai nomi, solo i segni). Dal 29/10/2026, voluto
   dall'utente: prima «Nuovo…» e «Digita gli appunti» stavano accanto alla ricerca e «Nuova cartella…» sulla riga sotto,
   senza una logica;
@@ -354,29 +350,25 @@ condiviso su GitHub).
   compresi; il testo segnato si dispone a mano (`MarkedText`, `LayMarked`, `Fit`, con gli stessi a capo di Windows) e si
   scrive a pezzi su una forma tinta d'accento (`DrawMarked`, `MarkTint`); trovate oltre ciò che la scheda mostra, la
   scheda parte da poco prima della prima (`MarkContext`) dopo «…». Si ricorda per scheda fino alla ricerca dopo
-  (`marks`); senza ricerca, e per le immagini, la scheda si scrive come sempre. «Salvati» e una
-  cartella mostrano i salvati per nome, senza giorni, come Esplora file (voluto dall'utente il 27/10/2026): prima le
-  cartelle contenute direttamente (`FolderCard`, una riga che non è una `Entry`, quindi copia, digitazione, scelta di più
-  schede e i tasti delle voci la saltano), poi i testi contenuti direttamente; «Salvati» quelli fuori da ogni cartella.
-  Tra cartelle e testi una linea sottile (`Rule`, un `Heading` senza nome, quindi saltato come loro; dal 29/10/2026,
-  voluto dall'utente, al posto dei nomi «Cartelle» e «Testi» sopra i due gruppi), e dopo il nome nel percorso (sotto) il conteggio di
-  tutti e due, «1 cartella · 7 testi» (`CountBoth`). Le cartelle non sono schede ma righe come quelle della barra laterale
-  (`DrawFolderRow`: `Look.DrawRow`, tacca se selezionata, cartella piena d'accento, nome in peso normale, «N testi» e ›);
-  un salvato con nome scrive il nome in peso normale e dopo, tenui, i pallini `Hidden` (prima nome in grassetto: voluto
-  dall'utente il 28/10/2026, cartelle e salvati con nome si confondevano). Nel posto in cui stanno, i salvati non dicono
-  «☆ Salvati» o la cartella nella riga piccola (`Source` nullo), solo il giorno; trovati più in fondo da una ricerca, sì.
-  In «Salvati» e in una cartella il titolo dice «Salvati», come gli altri posti dicono il loro, e subito sopra cartelle e testi, al posto
-  della barra del giorno e disegnato come lei (carattere, linea sottile sotto), c'è il percorso, come in Esplora file (`trail`, un `Trail`, messo da
-  `PlaceDay`; dal 29/10/2026, voluto dall'utente: prima la prima riga delle schede era «Cartella superiore», `UpCard`, che
-  sembrava una sottocartella, e il percorso è stato prima nel titolo): «Salvati › Lavoro › Server», in «Salvati» solo «Salvati» (voluto dall'utente: così le schede cominciano allo stesso punto ovunque), e, piccolo e grigio,
-  quanto contiene. Le cartelle prima del nome sono tenui e si illuminano sotto il puntatore, ognuna un clic per tornarci
-  (`GoUpTo`, che seleziona lassù la cartella da cui si è scesi) e un posto dove trascinare un salvato o una cartella. Se
-  non ci sta cedono loro, da sinistra, con «…». Backspace nelle schede e Alt+↑ (`UpKeys`, `BackKey`) salgono di una
-  (`GoUp`). Una cartella vuota lo dice sotto il percorso. `shot` ne fa le foto (`-saved`, `-folder`, `-subfolder`).
-  Cercando, o con un tipo scelto, niente cartelle, e la ricerca guarda anche dentro le sottocartelle. I copiati li filtra il database
+  (`marks`); senza ricerca, e per le immagini, la scheda si scrive come sempre. «Salvati» è **un albero**,
+  come il riquadro di Esplora file (voluto dall'utente il 20/12/2026, da un'immagine di Esplora file; prima, nell'ordine:
+  cartelle nella barra laterale, cartelle in cui entrare con il percorso sopra, e una pagina con le cartelle come
+  intestazioni, mai uscita: con una quindicina di testi quasi tutti restavano nascosti dietro un clic, e le cartelle erano
+  elencate due volte). `Branch` aggiunge a ogni livello prima le cartelle (`FolderCard`, una riga che non è una `Entry`,
+  quindi copia, digitazione, scelta di più schede e i tasti delle voci la saltano), ognuna con ciò che contiene se è aperta
+  (`folders.open` nel database), poi i testi; in fondo quelli fuori da tutte. Non sono schede ma righe (`DrawTreeRow`,
+  `DrawFolderRow`): con i rientri i riquadri sarebbero una scaletta. `TreeLeft` dice dove comincia una riga (al massimo
+  `DeepestIndent` rientri): freccia, cartella piena d'accento, nome; un testo comincia sotto il segno delle cartelle che gli stanno
+  accanto. Il numero dei testi (sottocartelle comprese) solo su una cartella chiusa. Un clic, Invio o → aprono, ← chiude o
+  torna alla cartella che contiene la riga (`ToggleCard`, `StepIn`, `StepOut`); il doppio clic vale un clic solo. Niente è
+  selezionato da sé (`ShowRows`), perché «Nuovo…» e «Nuova cartella…» propongono la cartella selezionata (`FolderHere`).
+  Un salvato con nome scrive il nome in peso normale e dopo, tenui, i pallini `Hidden`; lì non dice né cartella (`Source`
+  nullo) né giorno (`When` nullo: si cerca per nome; il giorno sta nel suggerimento della matita, `SavedOnTip`), e il suo numero
+  sta al bordo destro (`Lay`). Cercando, o con un tipo scelto (`Sifted`), solo le cartelle con risultati, tutte aperte. `shot`
+  ne fa le foto (`-saved`, `-closed`). I copiati li filtra il database
   (`Clips.Copied` con un `Sieve`: parole, tipo, programma, solo in alto; al massimo `MaxShown`), i salvati la memoria
   (`Texts.Matches`: parole in qualsiasi ordine, senza maiuscole né accenti). `Filter` rifà anche la barra (`FillNav`,
-  i conteggi cambiano a ogni copia); un posto che sparisce (cartella eliminata, programma senza più voci) lascia
+  i conteggi cambiano a ogni copia); un posto che sparisce (un programma senza più voci) lascia
   «Cronologia». Il
   testo di ogni voce si prepara una volta sola senza accenti e in minuscolo (`Texts.Fold`, `Entry.Folded`) e poi si
   confronta ordinalmente: dieci volte più veloce del confronto culturale con `IgnoreNonSpace` (misurato: 45 → 4,6 ms
@@ -573,20 +565,13 @@ condiviso su GitHub).
   una cartella è una `Entry` con `IsGroup` (e `Saved`) e `Name` uguale al percorso (`Label` ne mostra l'ultimo
   nome), messa subito prima dei suoi testi e poi delle sue sottocartelle, quelle affiancate
   per nome: per questo dove si scorre `entries` cercando i testi va escluso `IsGroup`. Le cartelle stanno
-  nella barra laterale (dal 18/10/2026, scelta dell'utente), sotto «Salvati», rientrate per livello, e dal 27/10/2026
-  anche tra le schede (`FolderCard`, vedi sopra: doppio clic o Invio la aprono, `OpenCard`, aprendo nella barra le
-  cartelle che la contengono; il tasto destro ha il suo menu, `cardMenu`: Apri, Rinomina, Sposta in, Elimina; Ctrl+E la
-  elimina; ci si trascina sopra come sulla barra, `DropOnCards`): un clic mostra le sottocartelle e i
-  testi che la cartella contiene direttamente (non quelli delle sottocartelle, dal 22/10/2026: voluto dall'utente, che
-  lo ha segnalato come problema); il conteggio accanto a ogni cartella fa lo stesso, e quello di «Salvati» conta i
-  testi fuori dalle cartelle; la freccia a destra apre e chiude le sottocartelle (una chiusa
-  nasconde anche quelle dentro, `InView`). Il menu del tasto destro di una cartella (`navMenu`) ha «Nuova cartella…»,
-  «Rinomina…», «Sposta in» ed «Elimina»; quello di «Salvati» solo la prima. La cartella mostrata segue i propri
-  spostamenti e cambi di nome (`Follow`); eliminata, si torna a «Salvati». Rinominare e spostare insieme è `PlaceFolder` (un
+  solo nell'albero di «Salvati» (dal 20/12/2026, vedi sopra). Il menu del tasto destro di una cartella (`cardMenu`) ha
+  «Nuovo…», «Nuova cartella…», «Rinomina…», «Sposta in» ed «Elimina» (Ctrl+E); quello di «Salvati» nella barra (`navMenu`)
+  solo «Nuova cartella…». Rinominare e spostare insieme è `PlaceFolder` (un
   solo aggiornamento, così un nome uguale solo a metà strada non conta); `DeleteFolder` elimina la cartella e il
   contenuto sale di un livello (scelta dell'utente: i testi potrebbero essere password), riempiendo una cartella
   con lo stesso nome se lassù c'è già. «Nuova cartella…»
-  (Ctrl+Maiusc+N; dal 27/10/2026, voluto dall'utente, non più in fondo alla barra laterale ma un pulsante sottile all'estremità destra delle schede dei tipi, solo su «Salvati» e nelle cartelle e non con più schede scelte, `folderButton`, `PlaceNewButtons`, accanto a «Nuovo…»; nasce dentro la cartella mostrata: `FolderHere`) e «Sposta in» (anche per le
+  (Ctrl+Maiusc+N; dal 27/10/2026, voluto dall'utente, non più in fondo alla barra laterale ma un pulsante sottile all'estremità destra delle schede dei tipi, solo su «Salvati» e non con più schede scelte, `folderButton`, `PlaceNewButtons`, accanto a «Nuovo…»; nasce dentro la cartella selezionata: `FolderHere`) e «Sposta in» (anche per le
   cartelle, mai dentro se stesse: `CanGo`, `ListPlaces`) «Sposta in» sta anche nel menu delle voci, che si apre anche senza selezione (voluto dall'utente: «Nuova cartella…» e la pausa no). In
   `EditForm` la cartella si sceglie da un pulsante che apre un menu (un `ComboBox` resterebbe chiaro), con il
   percorso accorciato da sinistra se non ci sta; la stessa finestra, senza contenuto, chiede nome e posto di
@@ -693,10 +678,10 @@ condiviso su GitHub).
 - Pausa della cattura (voluta dall'utente): «Sospendi/Riprendi la cattura» nel menu dell'icona e in fondo
   alla barra laterale (`Pause`, `paused`, `pauseItems` e `PauseRow` di `footList`). Non è un'impostazione: a ogni avvio si riparte in ascolto.
   Lo dicono il titolo (dove ci sono copiati), l'elenco vuoto e il suggerimento dell'icona.
-- La scheda di un testo salvato, o una cartella della barra, si trascina su una cartella della barra (voluto
-  dall'utente; su «Salvati» esce dalle cartelle): `DoDragDrop` parte da `MouseMove` solo oltre `DragSize`, così un
-  clic resta un clic (`Draggable`); `DropAt` dice la riga sotto il puntatore, `Aim` la illumina, il rilascio passa
-  da `MoveTo` come «Sposta in».
+- Un testo salvato, o una cartella, si trascina nell'albero su una cartella o su un testo che c'è dentro (voluto
+  dall'utente); sotto tutte le righe, o su «Salvati» nella barra, esce dalle cartelle: `DoDragDrop` parte da `MouseMove`
+  solo oltre `DragSize`, così un clic resta un clic (`Draggable`, `DropOnSaved`); `FolderAt` dice la cartella sotto il
+  puntatore, `AimCard` e `AimSaved` la illuminano, il rilascio passa da `MoveTo` come «Sposta in».
 - I testi salvati si scrivono in `EditForm` (nome e contenuto), aperta da `Edit`: testo nuovo, voce copiata
   da tenere, voce salvata da cambiare. **Il nome è facoltativo** (deciso con l'utente il 17/10/2026): con il
   nome l'elenco mostra il nome e nasconde il contenuto (adatto alle password), senza mostra il contenuto (la mail
@@ -858,10 +843,10 @@ condiviso su GitHub).
   cima (`sideButton`, `Sign.Menu`) la riduce alle sole icone (`NarrowSideWidth`, `sideNarrow`, `NarrowSide`), come
   NavigationView di Windows 11 (voluti dall'utente il 19/10/2026; il pulsante era una sua idea, chiesto il mio
   parere). Trascinata sotto il minimo si riduce, tirata fuori riprende i nomi e la larghezza di prima (`sideBefore`).
-  Ridotta ha **le stesse righe** (cartelle aperte e programmi compresi, senza rientri né frecce), così scelta dei
-  posti, menu e trascinamento nelle cartelle restano quelli; il nome dell'icona su cui il puntatore si ferma compare a
-  destra della riga (`RowTip`, con il `ToolTip` delle parti, `hoverTips`, mostrato a mano da `HoverTip` dopo `InitialDelay`; di una cartella il
-  percorso intero). Non con il testo di un unico suggerimento della lista cambiato a ogni riga, come si fa sulle
+  Ridotta ha **le stesse righe** (programmi compresi, senza rientri né frecce), così scelta dei
+  posti e menu restano quelli; il nome dell'icona su cui il puntatore si ferma compare a
+  destra della riga (`RowTip`, con il `ToolTip` delle parti, `hoverTips`, mostrato a mano da `HoverTip` dopo `InitialDelay`).
+  Non con il testo di un unico suggerimento della lista cambiato a ogni riga, come si fa sulle
   schede: Windows mostra il suggerimento di un controllo una volta sola finché il puntatore non ne esce, e passando
   da un'icona all'altra non ricompariva (trovato dall'utente il 19/10/2026). Il pannello cede alla barra al massimo `PaneSlack` della sua
   larghezza disegnata: oltre, per allargare la barra si allarga prima la finestra, e la finestra non si stringe più
@@ -1090,6 +1075,9 @@ da ridotta a icona, Esci chiude, opzione spenta toglie l'icona e la X torna a ch
 
 ## Mai verificato
 
+- L'albero di «Salvati» (20/12/2026) dal vivo: provati da `shot` clic, `Accept`, `StepIn`/`StepOut`, `MoveTo`, ricerca e
+  rientri, viste le immagini; mai il trascinamento con il mouse vero, i tasti freccia premuti davvero, il menu di una
+  cartella aperto, molte cartelle annidate.
 - Se il client remoto inoltra i caratteri Unicode. La digitazione in una sessione remota vera invece funziona:
   provata dall'utente il 14/10/2026.
 - I simboli della tabella americana (controllati a mano), i tasti morti, schermi oltre il 100% di scala.

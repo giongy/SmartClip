@@ -1,19 +1,17 @@
 using System;
 using System.Collections.Generic;
 using System.Drawing;
-using System.Globalization;
 using System.Windows.Forms;
 
-// What the sidebar lists: the history, those kept at the top, those with a number, the saved ones and their folders,
+// What the sidebar lists: the history, those kept at the top, those with a number, the saved ones,
 // the programs things were copied in.
-enum PlaceKind { History, Pinned, Shortcuts, Saved, Folder, Sources, Source }
+enum PlaceKind { History, Pinned, Shortcuts, Saved, Sources, Source }
 
 // A row of the sidebar. Sources only gathers the programs under it: it opens and closes, and shows nothing itself.
 class Place
 {
     public readonly PlaceKind Kind;
-    public string Path;      // of a folder
-    public long Id;          // of a folder, or of a program among the apps
+    public long Id;          // of a program among the apps
     public Origin Origin;    // of a program
     public int Count, Level;
     public bool Opens, Open;   // it has rows under it, and shows them
@@ -26,7 +24,7 @@ class Place
     // The same place, also after the sidebar was filled again.
     public bool Is(Place other)
     {
-        return other != null && other.Kind == Kind && Id == other.Id && (Kind != PlaceKind.Folder || Texts.SameName(Path, other.Path));
+        return other != null && other.Kind == Kind && Id == other.Id;
     }
 
     public string Label
@@ -39,17 +37,10 @@ class Place
                 case PlaceKind.Pinned: return Strings.PinnedPlace;
                 case PlaceKind.Shortcuts: return Strings.ShortcutsPlace;
                 case PlaceKind.Saved: return Strings.SavedTitle;
-                case PlaceKind.Folder: return Texts.Leaf(Path);
                 case PlaceKind.Sources: return Strings.SourcesPlace;
                 default: return Origin.Name;
             }
         }
-    }
-
-    // As the tooltip of its row says it: a folder by its whole path.
-    public string Title
-    {
-        get { return Kind == PlaceKind.Folder ? Texts.Display(Path) : Label; }
     }
 
     public Sign Sign
@@ -62,7 +53,6 @@ class Place
                 case PlaceKind.Pinned: return Sign.Up;
                 case PlaceKind.Shortcuts: return Sign.Keys;
                 case PlaceKind.Saved: return Sign.Star;
-                case PlaceKind.Folder: return Sign.Folder;
                 default: return Sign.Apps;
             }
         }
@@ -77,23 +67,21 @@ class Place
 
     public bool HasSaved
     {
-        get { return Kind == PlaceKind.Saved || Kind == PlaceKind.Folder; }
+        get { return Kind == PlaceKind.Saved; }
     }
 }
 
-// The sidebar, as in the apps of Windows 11: the places, a folder under the one it is in, the programs under Sources;
-// a click shows a place, the arrow at the right end of a row opens or closes what is under it. A saved text, or a
-// folder, is dragged onto a folder to go in it, onto Saved to leave the folders. Under it, the pause of the
-// capture, the options, the guide. Its edge drags it wider or narrower, and the button on top reduces it to its signs.
+// The sidebar, as in the apps of Windows 11: the places, the programs under Sources; a click shows a place, or opens and
+// closes Sources. The folders of the saved texts are not here but in the tree of Saved (wanted by the user on
+// 20/12/2026: twice, they were one list too many). A saved text or a folder dropped onto Saved leaves the folders. Under
+// it, the pause of the capture, the options, the guide. Its edge drags it wider or narrower, and the button on top
+// reduces it to its signs.
 partial class MainForm
 {
     // The commands at the bottom of the sidebar: the pause of the capture, the options, the guide. A new folder is made
     // where the saved texts are shown (PlaceNewButtons).
     static readonly Sign[] FootSigns = { Sign.Pause, Sign.Options, Sign.Help };
     const int PauseRow = 0;
-    // Reduced, the first letter of a folder inside its sign: how tall, of the sign, and how far below its middle, where
-    // the body of the folder is under its tab.
-    const float InitialShare = 0.55f, InitialDrop = 0.1f;
 
     void WireSidebar()
     {
@@ -117,8 +105,8 @@ partial class MainForm
                 int row = list.RowAt(e.Location);
                 list.Cursor = row >= 0 ? Cursors.Hand : Cursors.Default;
                 list.Glow.Set(row);
-                // A folder by its whole path; with the names, only one cut short.
-                RowTip(list, row, row < 0 ? null : ((Place)list.Items[row]).Title, row >= 0 && NameCut(list, row));
+                // With the names, only one cut short.
+                RowTip(list, row, row < 0 ? null : ((Place)list.Items[row]).Label, row >= 0 && NameCut(list, row));
             };
             list.MouseLeave += delegate
             {
@@ -142,30 +130,14 @@ partial class MainForm
             navList.Focus();
             navList.SelectedIndex = 0;
         };
-        // The arrow at the right end opens and closes; anywhere else the row is shown (SelectedIndexChanged), and
-        // Sources, which has nothing to show, opens and closes there. Saved and a folder with folders in it, as in
-        // NavigationView: a click shows them and opens them, and on the one already shown opens or closes it, like
-        // Sources. Reduced, the arrows are not there, and the click alone does it.
-        navList.Pressing = delegate(int row) { wasShown = row >= 0 && ((Place)navList.Items[row]).Is(place); };
-        navList.MouseClick += delegate(object sender, MouseEventArgs e)
-        {
-            int row = navList.RowAt(e.Location);
-            if (e.Button != MouseButtons.Left || row < 0) return;
-            Place at = (Place)navList.Items[row];
-            if (!at.Opens || at.Kind == PlaceKind.Sources) return;
-            bool chevron = !sideNarrow && e.X >= ChevronArea(navList.GetItemRectangle(row)).Left;
-            if (chevron || wasShown || !at.Open) Toggle(at);
-        };
         navList.MouseDown += delegate(object sender, MouseEventArgs e)
         {
             HideHoverTip();
             int row = navList.RowAt(e.Location);
             Place at = row < 0 ? null : (Place)navList.Items[row];
             if (e.Button == MouseButtons.Right && at != null && at.Kind != PlaceKind.Sources) navList.SelectedIndex = row;
-            grabbed = e.Button == MouseButtons.Left && at != null && at.Kind == PlaceKind.Folder ? FolderEntry(at.Path) : null;
-            grabbedAt = e.Location;
         };
-        Draggable(navList);
+        DropOnSaved();
         navList.ContextMenuStrip = navMenu;
         WireNavMenu();
 
@@ -386,7 +358,8 @@ partial class MainForm
         if (chosen == null) return;
         if (chosen.Kind == PlaceKind.Sources)
         {
-            Toggle(chosen);
+            sourcesOpen = !sourcesOpen;
+            FillNav();
             return;
         }
         if (chosen.Is(place)) return;
@@ -395,40 +368,12 @@ partial class MainForm
         Filter();
     }
 
-    // Opens or closes what is under a row: the folders of Saved, the programs of Sources, the folders inside one.
-    void Toggle(Place at)
-    {
-        if (at.Kind == PlaceKind.Saved) savedOpen = !savedOpen;
-        else if (at.Kind == PlaceKind.Sources) sourcesOpen = !sourcesOpen;
-        else if (at.Kind == PlaceKind.Folder)
-        {
-            if (!Change(delegate { clips.OpenFolder(at.Id, !at.Open); })) return;
-            Entry folder = FolderEntry(at.Path);
-            if (folder != null) folder.Open = !at.Open;
-        }
-        FillNav();
-    }
-
     // The sidebar again, with the counts of now: after every change of the entries. The place shown stays selected;
-    // one that is gone (a folder deleted, a program none of whose entries are left) gives way to All.
+    // a program none of whose entries are left gives way to All.
     void FillNav()
     {
         List<Place> rows = new List<Place>();
-        int saved = 0;
-        held.Clear();
-        foreach (Entry entry in entries)
-        {
-            if (entry.IsGroup) continue;
-            // Each counts what a click shows: Saved those outside the folders, a folder those in it itself.
-            if (entry.Group == null)
-            {
-                saved++;
-                continue;
-            }
-            int count;
-            held.TryGetValue(entry.Group, out count);
-            held[entry.Group] = count + 1;
-        }
+        int saved = entries.FindAll(delegate(Entry entry) { return !entry.IsGroup; }).Count;
         int copied = 0, pinned = 0, numbered = 0;
         List<Source> sources = new List<Source>();
         Change(delegate
@@ -450,24 +395,6 @@ partial class MainForm
         Place shortcuts = new Place(PlaceKind.Shortcuts);
         shortcuts.Count = numbered;
         rows.AddRange(new Place[] { kept, shortcuts, savedRow });   // History is on a list of its own
-        // The folders, each under the one it is in; those inside a closed one are not there.
-        List<Entry> folders = entries.FindAll(delegate(Entry e) { return e.IsGroup; });
-        savedRow.Opens = folders.Count > 0;
-        savedRow.Open = savedOpen;
-        Dictionary<string, bool> open = new Dictionary<string, bool>(StringComparer.OrdinalIgnoreCase);
-        foreach (Entry folder in folders)
-        {
-            open[folder.Name] = folder.Open;
-            if (!savedOpen || !InView(Texts.Parent(folder.Name), open)) continue;
-            Place row = new Place(PlaceKind.Folder);
-            row.Path = folder.Name;
-            row.Id = folder.FolderId;
-            row.Level = Texts.Depth(folder.Name);
-            row.Open = folder.Open;
-            row.Opens = folders.Exists(delegate(Entry other) { return Texts.SameName(Texts.Parent(other.Name), folder.Name); });
-            held.TryGetValue(folder.Name, out row.Count);
-            rows.Add(row);
-        }
         if (sources.Count > 0)
         {
             Place gathered = new Place(PlaceKind.Sources);
@@ -486,11 +413,10 @@ partial class MainForm
                 }
         }
 
-        // The place shown, if it is still there: a folder inside a closed one, or a program in a closed list, is
-        // shown all the same, though its row is not.
+        // The place shown, if it is still there: a program in a closed list is shown all the same, though
+        // its row is not.
         Place found = all.Is(place) ? all : rows.Find(delegate(Place row) { return row.Is(place); });
-        bool gone = found == null && (place.Kind == PlaceKind.Folder ? FolderEntry(place.Path) == null
-            : place.Kind == PlaceKind.Source && !sources.Exists(delegate(Source s) { return s.App == place.Id; }));
+        bool gone = found == null && place.Kind == PlaceKind.Source && !sources.Exists(delegate(Source s) { return s.App == place.Id; });
         int top = navList.TopIndex;
         fillingNav = true;
         homeList.BeginUpdate();
@@ -513,32 +439,21 @@ partial class MainForm
         homeList.SelectedIndex = 0;   // which fills the cards again
     }
 
-    // The folder Entry of a path, or null.
-    Entry FolderEntry(string path)
-    {
-        return entries.Find(delegate(Entry e) { return e.IsGroup && Texts.SameName(e.Name, path); });
-    }
-
     // A row of the sidebar: its sign or the icon of its program, its name, how many entries it has and, if it has
     // rows under it, the arrow that opens and closes them. Reduced, only the sign or the icon, in the middle, and a
-    // thin line over Saved and over Sources, so that the folders and the programs, whose signs alone look alike, are
-    // told apart.
+    // thin line over Sources, so that the programs stand apart from the places.
     void DrawPlace(object sender, DrawItemEventArgs e)
     {
         if (e.Index < 0) return;
         RowList list = (RowList)sender;
         Place at = (Place)list.Items[e.Index];
         bool selected = (e.State & DrawItemState.Selected) != 0 && at.Kind != PlaceKind.Sources;
-        // Fully lit, the folder a dragged text would be dropped into.
-        float glow = dropPlace != null && dropPlace.Is(at) ? 1 : list.Glow.Of(e.Index);
+        // Fully lit, Saved when a dragged text would be dropped onto it.
+        float glow = dropOnSaved && at.Kind == PlaceKind.Saved ? 1 : list.Glow.Of(e.Index);
         Look.DrawRow(e.Graphics, e.Bounds, list.BackColor, selected, glow);
         Rectangle box, number, name;
         PlaceParts(at, e.Bounds, out box, out number, out name);
-        // Reduced, a folder is filled, with the first letter of its name cut out of it in the colour of the row: alike as
-        // signs alone, the folders could not be told apart without resting the pointer on each (wanted by the user on
-        // 19/10/2026; in an empty folder the letter touched its edges).
-        bool lettered = sideNarrow && at.Kind == PlaceKind.Folder && at.Label.Length > 0;
-        if (at.Kind != PlaceKind.Source) Look.Draw(e.Graphics, lettered ? Sign.FullFolder : at.Sign, box, null);
+        if (at.Kind != PlaceKind.Source) Look.Draw(e.Graphics, at.Sign, box, null);
         else if (at.Origin.Icon != null)
         {
             e.Graphics.InterpolationMode = System.Drawing.Drawing2D.InterpolationMode.HighQualityBicubic;
@@ -546,14 +461,7 @@ partial class MainForm
         }
         if (sideNarrow)
         {
-            if (lettered)
-                using (Font letter = new Font(Look.StrongFont.FontFamily, box.Height * InitialShare, FontStyle.Bold, GraphicsUnit.Pixel))
-                    TextRenderer.DrawText(e.Graphics, StringInfo.GetNextTextElement(at.Label).ToUpper(Strings.Culture), letter,
-                        new Rectangle(box.Left, box.Top + (int)(box.Height * InitialDrop), box.Width, box.Height),
-                        selected ? Look.Selected : Look.Blend(list.BackColor, Look.Soft, glow),   // as DrawRow fills it
-                        TextFormatFlags.HorizontalCenter | TextFormatFlags.VerticalCenter | TextFormatFlags.SingleLine
-                        | TextFormatFlags.NoPadding | TextFormatFlags.NoPrefix | TextFormatFlags.NoClipping);
-            if (at.Kind == PlaceKind.Saved || at.Kind == PlaceKind.Sources)
+            if (at.Kind == PlaceKind.Sources)
                 using (Pen line = new Pen(Look.Border))
                     e.Graphics.DrawLine(line, e.Bounds.Left + box.Width / 2, e.Bounds.Top, e.Bounds.Right - box.Width / 2, e.Bounds.Top);
             return;
@@ -602,34 +510,15 @@ partial class MainForm
         return Rectangle.FromLTRB(row.Right - width, row.Top, row.Right, row.Bottom);
     }
 
-    // The menu of a folder in the sidebar, and of Saved: a new folder in it; of a folder also another name or place,
-    // another folder to go in, or none.
+    // The menu of Saved in the sidebar: a new folder.
     void WireNavMenu()
     {
-        ToolStripItem newItem = navMenu.Items.Add(Strings.NewFolder, null, delegate { EditGroup(null); });
-        ToolStripItem renameItem = navMenu.Items.Add(Strings.RenameDots, null, delegate { EditGroup(place.Path); });
-        ToolStripMenuItem moveItem = new ToolStripMenuItem(Strings.MoveTo);
-        navMenu.Items.Add(moveItem);
-        ToolStripItem deleteItem = navMenu.Items.Add(Strings.Delete, null, delegate { DeleteFolder(FolderEntry(place.Path)); });
-        Look.Mark(newItem, Sign.NewFolder);
-        Look.Mark(renameItem, Sign.Edit);
-        Look.Mark(moveItem, Sign.Move);
-        Look.Mark(deleteItem, Sign.Delete);
-        Look.Style((ToolStripDropDownMenu)moveItem.DropDown);
+        Look.Mark(navMenu.Items.Add(Strings.NewFolder, null, delegate { EditGroup(null); }), Sign.NewFolder);
         Look.Style(navMenu);
         navMenu.Opening += delegate(object sender, System.ComponentModel.CancelEventArgs e)
         {
             Place at = navList.SelectedItem as Place;
-            bool folder = at != null && at.Kind == PlaceKind.Folder && at.Is(place);
-            // Only on a folder, or on Saved.
-            if (!folder && (at == null || at.Kind != PlaceKind.Saved))
-            {
-                e.Cancel = true;
-                return;
-            }
-            renameItem.Visible = deleteItem.Visible = folder;
-            Entry entry = folder ? FolderEntry(at.Path) : null;
-            ListPlaces(moveItem, entry);
+            if (at == null || at.Kind != PlaceKind.Saved) e.Cancel = true;
         };
     }
 
@@ -652,12 +541,12 @@ partial class MainForm
         }
     }
 
-    // A saved text dragged from the cards, or a folder from the sidebar, goes into the folder it is dropped on; onto
-    // Saved, out of the folders.
-    void Draggable(RowList list)
+    // A saved text, or a folder, dragged in the tree of Saved goes into the folder it is dropped on, or the one of the text
+    // it is dropped on; below them all, or onto Saved in the sidebar, out of the folders.
+    void Draggable()
     {
-        list.MouseUp += delegate { grabbed = null; };
-        list.MouseMove += delegate(object sender, MouseEventArgs e)
+        cardList.MouseUp += delegate { grabbed = null; };
+        cardList.MouseMove += delegate(object sender, MouseEventArgs e)
         {
             // Only once the pointer has really moved: a click must stay a click.
             Rectangle still = new Rectangle(grabbedAt, Size.Empty);
@@ -666,108 +555,77 @@ partial class MainForm
             Entry entry = grabbed;
             grabbed = null;
             HidePeek();
-            list.DoDragDrop(entry, DragDropEffects.Move);
-            Aim(null);
-            AimCard(-1);
-        };
-        if (list != navList)
-        {
-            DropOnCards();
-            return;
-        }
-        navList.AllowDrop = true;
-        navList.DragOver += delegate(object sender, DragEventArgs e)
-        {
-            Entry entry = e.Data.GetData(typeof(Entry)) as Entry;
-            Place target = DropAt(navList.PointToClient(new Point(e.X, e.Y)));
-            bool moves = entry != null && target != null && CanGo(entry, target.Path);
-            e.Effect = moves ? DragDropEffects.Move : DragDropEffects.None;
-            Aim(moves ? target : null);
-        };
-        navList.DragLeave += delegate { Aim(null); };
-        navList.DragDrop += delegate(object sender, DragEventArgs e)
-        {
-            Entry entry = e.Data.GetData(typeof(Entry)) as Entry;
-            Place target = DropAt(navList.PointToClient(new Point(e.X, e.Y)));
-            Aim(null);
-            if (entry != null && target != null && CanGo(entry, target.Path)) MoveTo(entry, target.Path);
-        };
-    }
-
-    // Among the cards, the same onto the card of a folder; over them, onto a folder of the way to the one shown, or onto
-    // Saved there, out of them.
-    void DropOnCards()
-    {
-        trail.AllowDrop = true;
-        trail.DragOver += delegate(object sender, DragEventArgs e)
-        {
-            Entry entry = e.Data.GetData(typeof(Entry)) as Entry;
-            int at = trail.At(trail.PointToClient(new Point(e.X, e.Y)));
-            bool moves = entry != null && at >= 0 && CanGo(entry, trail.Paths[at]);
-            e.Effect = moves ? DragDropEffects.Move : DragDropEffects.None;
-            trail.Light(moves ? at : -1);
-        };
-        trail.DragLeave += delegate { trail.Light(-1); };
-        trail.DragDrop += delegate(object sender, DragEventArgs e)
-        {
-            Entry entry = e.Data.GetData(typeof(Entry)) as Entry;
-            int at = trail.At(trail.PointToClient(new Point(e.X, e.Y)));
-            trail.Light(-1);
-            if (entry != null && at >= 0 && CanGo(entry, trail.Paths[at])) MoveTo(entry, trail.Paths[at]);
+            cardList.DoDragDrop(entry, DragDropEffects.Move);
+            AimCard(null);
+            AimSaved(false);
         };
         cardList.AllowDrop = true;
         cardList.DragOver += delegate(object sender, DragEventArgs e)
         {
             Entry entry = e.Data.GetData(typeof(Entry)) as Entry;
-            string path;
-            int row = CardDropAt(e, out path);
-            bool moves = entry != null && row >= 0 && CanGo(entry, path);
+            string path = FolderAt(cardList.PointToClient(new Point(e.X, e.Y)));
+            bool moves = entry != null && place.HasSaved && CanGo(entry, path);
             e.Effect = moves ? DragDropEffects.Move : DragDropEffects.None;
-            AimCard(moves ? row : -1);
+            AimCard(moves ? path : null);
         };
-        cardList.DragLeave += delegate { AimCard(-1); };
+        cardList.DragLeave += delegate { AimCard(null); };
         cardList.DragDrop += delegate(object sender, DragEventArgs e)
         {
             Entry entry = e.Data.GetData(typeof(Entry)) as Entry;
-            string path;
-            int row = CardDropAt(e, out path);
-            AimCard(-1);
-            if (entry != null && row >= 0 && CanGo(entry, path)) MoveTo(entry, path);
+            string path = FolderAt(cardList.PointToClient(new Point(e.X, e.Y)));
+            AimCard(null);
+            if (entry != null && place.HasSaved && CanGo(entry, path)) MoveTo(entry, path);
         };
     }
 
-    // The row among the cards something dragged would go into, with the path of its folder; -1 if it is over no folder.
-    int CardDropAt(DragEventArgs e, out string path)
+    // The folder at a point of the tree: the one there, or the one of the text there; null outside the folders.
+    string FolderAt(Point where)
     {
-        int row = cardList.RowAt(cardList.PointToClient(new Point(e.X, e.Y)));
-        object at = row < 0 ? null : cardList.Items[row];
-        FolderCard folder = at as FolderCard;
-        path = folder != null ? folder.Folder.Name : null;
-        return folder != null ? row : -1;
+        int row = cardList.RowAt(where);
+        if (row < 0) return null;
+        FolderCard card = cardList.Items[row] as FolderCard;
+        Entry entry = cardList.Items[row] as Entry;
+        return card != null ? card.Folder.Name : entry != null ? entry.Group : null;
     }
 
-    // Lights up the card of the folder a dragged text is over.
-    void AimCard(int row)
+    // Lights up the folder a dragged text would go into, null for none.
+    void AimCard(string path)
     {
-        if (row == dropCard) return;
-        if (dropCard >= 0 && dropCard < cardList.Items.Count) cardList.Invalidate(cardList.GetItemRectangle(dropCard));
-        dropCard = row;
-        if (row >= 0) cardList.Invalidate(cardList.GetItemRectangle(row));
+        if (path == dropFolder) return;
+        dropFolder = path;
+        cardList.Invalidate();
     }
 
-    // The row of the sidebar something dragged would go to: a folder, or Saved for none.
-    Place DropAt(Point where)
+    void DropOnSaved()
     {
-        int row = navList.RowAt(where);
-        Place at = row < 0 ? null : (Place)navList.Items[row];
-        return at != null && (at.Kind == PlaceKind.Folder || at.Kind == PlaceKind.Saved) ? at : null;
+        navList.AllowDrop = true;
+        navList.DragOver += delegate(object sender, DragEventArgs e)
+        {
+            Entry entry = e.Data.GetData(typeof(Entry)) as Entry;
+            bool moves = entry != null && OnSaved(e) && CanGo(entry, null);
+            e.Effect = moves ? DragDropEffects.Move : DragDropEffects.None;
+            AimSaved(moves);
+        };
+        navList.DragLeave += delegate { AimSaved(false); };
+        navList.DragDrop += delegate(object sender, DragEventArgs e)
+        {
+            Entry entry = e.Data.GetData(typeof(Entry)) as Entry;
+            AimSaved(false);
+            if (entry != null && OnSaved(e) && CanGo(entry, null)) MoveTo(entry, null);
+        };
     }
 
-    // Lights up the row a dragged text is over, as the pointer does.
-    void Aim(Place target)
+    bool OnSaved(DragEventArgs e)
     {
-        if (target == dropPlace || target != null && target.Is(dropPlace)) return;
-        dropPlace = target;
+        int row = navList.RowAt(navList.PointToClient(new Point(e.X, e.Y)));
+        return row >= 0 && ((Place)navList.Items[row]).Kind == PlaceKind.Saved;
+    }
+
+    // Lights up Saved in the sidebar while a dragged text is over it, as the pointer does.
+    void AimSaved(bool over)
+    {
+        if (over == dropOnSaved) return;
+        dropOnSaved = over;
         navList.Invalidate();
     }
 }

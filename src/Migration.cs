@@ -33,7 +33,7 @@ static class Migration
 
     // Settings of versions before this one that nothing reads any more: the font and size of the first try at a
     // font of the interface (3.9.3), the width of the column of the saved texts (before the sidebar, 4.3).
-    static readonly string[] OldSettings = { "Font", "TextSize", "SavedWidth" };
+    static readonly string[] OldSettings = { "Font", "TextSize", "SavedWidth", "SavedOpen" };
 
     // Deletes what the versions before kept once a database holds it: the folder of the history files, the saved
     // texts in the registry, the settings left over. After the migration, which only reads them, and at any later

@@ -35,7 +35,7 @@ static partial class Strings
 
     // --- Keys, as the keyboards of each language label them ---
     public static string ShiftName = "Shift", DeleteKeyName = "Del", EnterKeyName = "Enter", ArrowsName = "Up / Down";
-    public static string EscapeKeyName = "Esc", BackKeyName = "Backspace";
+    public static string EscapeKeyName = "Esc", SideArrowsName = "Right / Left";
     public static string WithKeys = "{0} ({1})";   // what a button does, and its keys
 
     // --- Dates, quotes and sizes ---
@@ -54,9 +54,6 @@ static partial class Strings
     // --- Main window ---
     public static string TypeButton = "Type clipboard";
     public static string SavedTitle = "Saved", PausedSuffix = " (paused)";
-    // How many texts a folder holds; over the cards of Saved and of a folder, how many folders and how many texts.
-    public static string TextOne = "text", TextMany = "texts", FolderOne = "folder", FolderMany = "folders";
-    public static string CountBoth = "{0} · {1}";
     public static string New = "New…", SaveDots = "Save…", EditDots = "Edit…", RenameDots = "Rename…", Delete = "Delete";
     public static string Options = "Options", SearchCue = "Search…";
     public static string CountOf = "{0} of {1}";
@@ -77,6 +74,7 @@ static partial class Strings
     public static string ShortcutsPlace = "Shortcuts";
     public static string ShortcutsTip = "Entries with a number, which pastes them from anywhere: a click on the number changes it or takes it away.";
     public static string NoShortcuts = "No shortcuts: “{0}”, in the menu of an entry, gives it a number that pastes it from anywhere with {1}";
+    public static string SavedOnTip = "Saved on {0}";
     public static string NumberTip = "{0} pastes it from anywhere: click to change it or take it away";
     public static string NarrowSideTip = "Reduces the sidebar to its icons. Its edge can also be dragged, to make it wider or narrower.";
     public static string WideSideTip = "Shows the names in the sidebar again.";
@@ -203,8 +201,8 @@ static partial class Strings
         + "The arrow at the right of a copied entry ({2}) keeps it at the top of the list\n"
         + "for a while: it still goes when its days are over. What is to stay, save it.\n"
         + "Saved texts never expire and are kept encrypted for your user; with a name, only\n"
-        + "the name is shown. Their folders are in the sidebar; “" + NewFolder + "” ({3}) is above\n"
-        + "their cards: a text goes in by dragging it onto one, or with “" + MoveTo + "”.\n"
+        + "the name is shown. They can be in folders; “" + NewFolder + "” ({3}) is above\n"
+        + "them: a text goes in by dragging it onto one, or with “" + MoveTo + "”.\n"
         + "“{5}”, in the right-click menu, gives an entry a number: then {4}\n"
         + "paste it wherever you are, without opening this window.";
     public static string PressKeys = "Press the keys…";
@@ -481,12 +479,12 @@ static partial class Strings
             "- " + PinnedPlace + ": only the copied entries kept at the top.",
             "- " + ShortcutsPlace + ": the entries with a number, copied and saved, by number. A click on the number of a card "
                 + "changes it or takes it away, here and everywhere else.",
-            "- " + SavedTitle + ": the saved texts, by name. Under it are their folders.",
+            "- " + SavedTitle + ": the saved texts, by name, in their folders.",
             "- " + SourcesPlace + ": the programs you copied in, that of the latest copy first, each with its icon and how many entries come from it. A "
                 + "click on one shows only what you copied there; a click on " + SourcesPlace + " opens or closes the list. "
                 + "The programs of a Citrix server all take the name of Citrix on this PC, but each keeps its own icon.",
             "The button at the top of the sidebar reduces it to its icons, and gives it its names back: resting the pointer "
-                + "on an icon says its name, and each folder shows the first letter of its name. Dragging the edge between the sidebar and the cards makes it wider or narrower; "
+                + "on an icon says its name. Dragging the edge between the sidebar and the cards makes it wider or narrower; "
                 + "dragged narrower than it can be, it is reduced to its icons.",
             "## Kinds of entry",
             "The tabs above the cards (" + AllKinds + ", " + TextKinds + ", " + CodeKinds + ", " + LinkKinds + ", "
@@ -591,28 +589,23 @@ static partial class Strings
 
             "# Folders",
             "When the saved texts become many you can gather them in folders, and folders in other folders. They are in "
-                + "the sidebar, under " + SavedTitle + ", and among the cards, as in File Explorer: " + SavedTitle + " shows its "
-                + "folders and then the texts outside them, a folder the folders and the texts in it itself, not those of the "
-                + "folders inside it. A search looks inside the folders too.",
+                + SavedTitle + ", as in File Explorer: each folder with the folders inside it and then its texts, and last the "
+                + "texts outside them all. A search shows only what it finds, in its folders.",
             "## Making and opening them",
             "- “" + NewFolder + "” is at the right end of the tabs above the saved texts and in the right-click menu of a folder "
-                + "(" + Key(Keys.Control | Keys.Shift | MainForm.NewKey) + "): it is created inside the folder shown, "
+                + "(" + Key(Keys.Control | Keys.Shift | MainForm.NewKey) + "): it is created inside the folder selected, "
                 + "but its window lets you choose where it goes.",
             "- In the window of a text, at the end of the menu of its folder, “" + NewFolder + "” makes one at once and puts the "
                 + "text in it.",
-            "- The card of a folder opens it with a double click or Enter, as a click on its row in the sidebar does.",
-            "- Over the cards of a folder is the way there from " + SavedTitle + ": a click on a folder before its name goes "
-                + "back there (" + BackKeyName + " or " + Key(MainForm.UpKeys) + " go up one); what is dragged onto one goes there.",
-            "- The arrow at the right end of a folder that holds others opens and closes it; that of " + SavedTitle
-                + " shows or hides all of them. A click on the row does the same when it is already shown, and opens it when it is closed. The number says how many texts are in a folder itself, not in the folders "
-                + "inside it; that of " + SavedTitle + ", those outside the folders. Open or closed, you find them as you left them.",
+            "- A click on a folder, or Enter, opens and closes it; so do the arrows, " + SideArrowsName + ". Closed, it says how "
+                + "many texts it holds, those of the folders inside it too. You find them as you left them.",
             "## Moving texts and folders",
-            "- The card of a saved text, or a folder with all it holds, from the sidebar or among the cards, can be dragged "
-                + "onto a folder of the sidebar or onto the card of a folder; dropped onto " + SavedTitle + ", it leaves the folders.",
+            "- A saved text, or a folder with all it holds, can be dragged onto a folder, or onto a text in it; dropped below them "
+                + "all, or onto " + SavedTitle + " in the sidebar, it leaves the folders.",
             "- “" + MoveTo + "”, in the menu of a saved text or of a folder, does the same. The same choice "
                 + "is in the window where you write it, to the left of the buttons.",
             "## Renaming and deleting",
-            "- In the right-click menu of a folder, in the sidebar or among the cards, “" + RenameDots + "” changes its name or place and “" + Delete
+            "- In the right-click menu of a folder, “" + RenameDots + "” changes its name or place and “" + Delete
                 + "” removes the folder only: what it held, texts and folders, moves up into the folder that held it, or "
                 + "stays among the saved texts outside the folders.",
             "- The name of a folder cannot contain “" + Texts.Separator + "”.",
@@ -648,6 +641,7 @@ static partial class Strings
             "F1\tOpens this guide.",
             ArrowsName + "\tMoves through the cards, or the places of the sidebar.",
             Key(Keys.Control | MainForm.AllKey) + "\tSelects all the cards; Ctrl or " + ShiftName + " with a click, several.",
+            SideArrowsName + "\tIn " + SavedTitle + ", opens or closes a folder.",
             EnterKeyName + "\tChooses the entry and goes back to the window you came from.",
             EscapeKeyName + "\tGoes back to that window without choosing; with several cards selected, back to one.",
             Key(Keys.Control | MainForm.SearchKey) + "\tTakes the cursor to the search box.",

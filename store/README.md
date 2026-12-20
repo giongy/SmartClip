@@ -116,12 +116,12 @@ Types the clipboard key by key where paste does not work: remote desktops, virtu
 Adjustable wait before typing, and typing stops if the window changes
 US keyboard on the server, and symbols composed with Alt codes
 History of copied texts and pictures, with instant search that also finds saved texts and highlights the words found
-A sidebar like the apps of Windows 11, to widen or reduce to icons: history, pinned, shortcuts, saved texts in folders, the programs you copied in
+A sidebar like the apps of Windows 11, to widen or reduce to icons: history, pinned, shortcuts, saved texts, the programs you copied in
 Compact cards all of one height, one line or two, the content first and the buttons under the pointer, with tabs for texts, code, links and pictures
 List available from any program with a hotkey, and hotkeys of your choice
 Entries kept at the top for a while with an arrow, and saved texts or copied entries pasted anywhere with Ctrl+Shift+1…9
 Several cards selected at once, with Ctrl or Shift, to copy, keep at the top, move into a folder or delete together
-Saved texts and pictures, with or without a name, in folders and subfolders arranged as in File Explorer
+Saved texts and pictures, with or without a name, in a tree of folders and subfolders, as in File Explorer
 Encryption of your choice, nothing, saved texts or everything, and a recovery phrase of three words to open the list on another PC
 Formatted saved texts, such as mail signatures: bold, italic, fonts and sizes, pasted as they are
 Any text as a QR code to scan with your phone, to take it from the PC without the internet
@@ -149,7 +149,7 @@ paste blocked
 ### What's new in this version
 
 ```
-A quicker sidebar: a click on Saved, or on a folder with folders inside, shows it and opens it; a click on the one already shown opens or closes it, as on Source. It works the same with the sidebar reduced to its icons, where there are no arrows.
+Saved texts are now one tree, as in File Explorer: each folder with the folders inside it and its texts, all on one page. A click, Enter or the arrow keys open and close a folder; a closed one says how many texts it holds. Drag texts and folders where you want them. The sidebar is shorter: the folders are no longer listed twice.
 ```
 
 ### Screenshot captions
@@ -209,12 +209,12 @@ Digita gli appunti tasto per tasto dove incollare non funziona: desktop remoti, 
 Attesa regolabile prima di digitare, e la digitazione si ferma se cambi finestra
 Tastiera americana sul server e simboli composti con Alt+codice
 Cronologia di testi e immagini copiati, con una ricerca istantanea che trova anche i testi salvati ed evidenzia le parole trovate
-Una barra laterale come nelle app di Windows 11, da allargare o ridurre alle icone: cronologia, in alto, scorciatoie, salvati in cartelle, i programmi in cui hai copiato
+Una barra laterale come nelle app di Windows 11, da allargare o ridurre alle icone: cronologia, in alto, scorciatoie, salvati, i programmi in cui hai copiato
 Voci in schede compatte tutte alte uguali, una riga o due, prima il contenuto e i pulsanti sotto il puntatore, con le schede per testi, codice, link e immagini
 Elenco richiamabile da qualsiasi programma con una scorciatoia, e scorciatoie a tua scelta
 Voci tenute in cima per un po' con una freccia, e testi salvati o voci copiate incollati ovunque con Ctrl+Maiusc+1…9
 Più schede selezionate insieme, con Ctrl o Maiusc, da copiare, tenere in cima, spostare in una cartella o eliminare in una volta
-Testi e immagini salvati, con o senza nome, in cartelle e sottocartelle ordinate come in Esplora file
+Testi e immagini salvati, con o senza nome, in un albero di cartelle e sottocartelle, come in Esplora file
 Cifratura a scelta, niente, testi salvati o tutto, e una frase di recupero di tre parole per aprire l'elenco su un altro PC
 Testi salvati formattati, come le firme di posta: grassetto, corsivo, caratteri e dimensioni, incollati così come sono
 Ogni testo come codice QR da inquadrare con il telefono, per portarlo via dal PC senza internet
@@ -242,7 +242,7 @@ incolla bloccato
 ### Novità di questa versione
 
 ```
-Una barra laterale più comoda: un clic su Salvati, o su una cartella che ne contiene altre, la mostra e la apre; un clic su quella già mostrata la apre o la chiude, come su Provenienza. Funziona allo stesso modo con la barra ridotta alle icone, dove le frecce non ci sono.
+I testi salvati sono ora un solo albero, come in Esplora file: ogni cartella con le cartelle al suo interno e i suoi testi, tutto in una pagina. Un clic, Invio o le frecce aprono e chiudono una cartella; chiusa, dice quanti testi contiene. Trascina testi e cartelle dove vuoi. La barra laterale è più corta: le cartelle non sono più elencate due volte.
 ```
 
 ### Didascalie delle schermate
@@ -302,12 +302,12 @@ Teclea el portapapeles tecla por tecla donde pegar no funciona: escritorios remo
 Espera ajustable antes de teclear, y el tecleo se detiene si cambia la ventana
 Teclado estadounidense en el servidor y símbolos compuestos con códigos Alt
 Historial de textos e imágenes copiados, con una búsqueda instantánea que también encuentra los textos guardados y resalta las palabras encontradas
-Una barra lateral como en las apps de Windows 11, para ensanchar o reducir a iconos: historial, arriba, atajos, guardados en carpetas, los programas donde copiaste
+Una barra lateral como en las apps de Windows 11, para ensanchar o reducir a iconos: historial, arriba, atajos, guardados, los programas donde copiaste
 Entradas en tarjetas compactas de la misma altura, una línea o dos, primero el contenido y los botones bajo el puntero, con pestañas para textos, código, enlaces e imágenes
 Lista disponible desde cualquier programa con un atajo, y atajos a tu elección
 Entradas mantenidas arriba un tiempo con una flecha, y textos guardados o entradas copiadas pegados en cualquier sitio con Ctrl+Mayús+1…9
 Varias tarjetas seleccionadas a la vez, con Ctrl o Mayús, para copiar, mantener arriba, mover a una carpeta o eliminar juntas
-Textos e imágenes guardados, con o sin nombre, en carpetas y subcarpetas ordenadas como en el Explorador de archivos
+Textos e imágenes guardados, con o sin nombre, en un árbol de carpetas y subcarpetas, como en el Explorador de archivos
 Cifrado a elegir, nada, textos guardados o todo, y una frase de recuperación de tres palabras para abrir la lista en otro PC
 Textos guardados con formato, como las firmas de correo: negrita, cursiva, fuentes y tamaños, pegados tal cual
 Cualquier texto como código QR para escanear con el teléfono y llevarlo del PC sin internet
@@ -335,7 +335,7 @@ clipboard
 ### Novedades de esta versión
 
 ```
-Una barra lateral más cómoda: un clic en Guardados, o en una carpeta que contiene otras, la muestra y la abre; un clic en la que ya se muestra la abre o la cierra, como en Origen. Funciona igual con la barra reducida a sus iconos, donde no hay flechas.
+Los textos guardados son ahora un solo árbol, como en el Explorador de archivos: cada carpeta con las carpetas que tiene dentro y sus textos, todo en una página. Un clic, Intro o las flechas abren y cierran una carpeta; cerrada, dice cuántos textos contiene. Arrastra textos y carpetas adonde quieras. La barra lateral es más corta: las carpetas ya no aparecen dos veces.
 ```
 
 ### Leyendas de las capturas
@@ -395,12 +395,12 @@ Saisit le presse-papiers touche par touche là où coller ne marche pas : bureau
 Attente réglable avant la saisie, qui s'arrête si la fenêtre change
 Clavier américain sur le serveur et symboles composés avec des codes Alt
 Historique des textes et images copiés, avec une recherche instantanée qui trouve aussi les textes enregistrés et surligne les mots trouvés
-Une barre latérale comme les apps de Windows 11, à élargir ou réduire aux icônes : historique, en haut, raccourcis, enregistrés en dossiers, les programmes où vous avez copié
+Une barre latérale comme les apps de Windows 11, à élargir ou réduire aux icônes : historique, en haut, raccourcis, enregistrés, les programmes où vous avez copié
 Éléments en cartes compactes de la même hauteur, une ligne ou deux, le contenu d'abord et les boutons sous le pointeur, avec des onglets pour textes, code, liens et images
 Liste accessible depuis n'importe quel programme avec un raccourci, et raccourcis à votre choix
 Éléments gardés un moment en haut avec une flèche, et textes enregistrés ou éléments copiés collés partout avec Ctrl+Maj+1…9
 Plusieurs cartes sélectionnées à la fois, avec Ctrl ou Maj, à copier, garder en haut, déplacer dans un dossier ou supprimer ensemble
-Textes et images enregistrés, avec ou sans nom, dans des dossiers et sous-dossiers rangés comme dans l'Explorateur de fichiers
+Textes et images enregistrés, avec ou sans nom, dans un arbre de dossiers et sous-dossiers, comme dans l'Explorateur de fichiers
 Chiffrement au choix, rien, textes enregistrés ou tout, et une phrase de récupération de trois mots pour ouvrir la liste sur un autre PC
 Textes enregistrés mis en forme, comme les signatures de courriel : gras, italique, polices et tailles, collés tels quels
 N'importe quel texte en code QR à scanner avec le téléphone, pour l'emporter du PC sans internet
@@ -428,7 +428,7 @@ clipboard
 ### Nouveautés de cette version
 
 ```
-Une barre latérale plus pratique : un clic sur Enregistrés, ou sur un dossier qui en contient d'autres, l'affiche et l'ouvre ; un clic sur celui déjà affiché l'ouvre ou le ferme, comme sur Provenance. Cela fonctionne de même avec la barre réduite à ses icônes, où il n'y a pas de flèches.
+Les textes enregistrés forment désormais un seul arbre, comme dans l'Explorateur de fichiers : chaque dossier avec les dossiers qu'il contient et ses textes, le tout sur une page. Un clic, Entrée ou les flèches ouvrent et ferment un dossier ; fermé, il dit combien de textes il contient. Faites glisser textes et dossiers où vous voulez. La barre latérale est plus courte : les dossiers n'y figurent plus une seconde fois.
 ```
 
 ### Légendes des captures
@@ -458,7 +458,7 @@ How to test:
 1. Launch SmartClip and copy some text in any program: it appears at the top of the list (History), with the program it was copied in.
 2. Press Ctrl+D in any program: the window comes up with the list on History; type to search, Enter puts the entry back on the clipboard and returns to the previous window.
 3. Typing: copy a text, open Notepad, click "Type clipboard" in SmartClip, then click into Notepad within 15 seconds; after a 1-second wait the text is typed. Alternatively press Ctrl+Alt+V inside Notepad. Typing stops if the foreground window changes.
-4. Saved texts: "New..." creates one; "New folder..." at the right end of the tabs above the saved texts creates a folder. Saved texts also appear in the menu of the tray icon (right-click), each folder a submenu.
+4. Saved texts: "New..." creates one; "New folder..." at the right end of the tabs above the saved texts creates a folder, which a click opens and closes. Saved texts also appear in the menu of the tray icon (right-click), each folder a submenu.
 
 Global hotkeys: Ctrl+Alt+V (type the clipboard) and Ctrl+D (open the list), both configurable in Options > Hotkeys. By default clicking another program hides the window to the notification area; to exit, right-click the tray icon > "Exit". F1 opens the built-in guide. Changing the language restarts the app.
 ```

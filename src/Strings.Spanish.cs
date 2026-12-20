@@ -5,13 +5,13 @@ static partial class Strings
 {
     static void Spanish()
     {
-        ShiftName = "Mayús"; DeleteKeyName = "Supr"; EnterKeyName = "Intro"; ArrowsName = "Arriba / Abajo"; BackKeyName = "Retroceso";
+        ShiftName = "Mayús"; DeleteKeyName = "Supr"; EnterKeyName = "Intro"; ArrowsName = "Arriba / Abajo"; SideArrowsName = "Derecha / Izquierda";
         DayFormat = "dd/MM"; YearDayFormat = "dd/MM/yy";
         Quote = "«{0}»";
 
         TypeButton = "Teclear portapapeles";
         SavedTitle = "Guardados"; PausedSuffix = " (en pausa)";
-        TextOne = "texto"; TextMany = "textos"; FolderOne = "carpeta"; FolderMany = "carpetas";
+
         New = "Nuevo…"; SaveDots = "Guardar…"; EditDots = "Editar…"; RenameDots = "Renombrar…"; Delete = "Eliminar";
         Options = "Opciones"; SearchCue = "Buscar…";
         CountOf = "{0} de {1}";
@@ -31,6 +31,7 @@ static partial class Strings
         ShortcutsPlace = "Atajos";
         ShortcutsTip = "Las entradas con un número, que las pega desde cualquier sitio: un clic en el número lo cambia o lo quita.";
         NoShortcuts = "Ningún atajo: «{0}», en el menú de una entrada, le da un número que la pega desde cualquier sitio con {1}";
+        SavedOnTip = "Guardado el {0}";
         NumberTip = "{0} la pega desde cualquier sitio: clic para cambiarlo o quitarlo";
         NarrowSideTip = "Reduce la barra lateral a sus iconos. También se puede arrastrar su borde, para ensancharla o estrecharla.";
         WideSideTip = "Vuelve a mostrar los nombres en la barra lateral.";
@@ -148,8 +149,8 @@ static partial class Strings
             + "La flecha a la derecha de una entrada copiada ({2}) la mantiene un tiempo arriba de la lista:\n"
             + "se va igualmente cuando vencen sus días. Lo que deba quedarse, guárdalo.\n"
             + "Los textos guardados no vencen nunca y están cifrados para tu usuario; con un nombre,\n"
-            + "solo se ve el nombre. Sus carpetas están en la barra lateral; «" + NewFolder + "» ({3})\n"
-            + "está encima de sus tarjetas: un texto entra arrastrándolo sobre una, o con «" + MoveTo + "».\n"
+            + "solo se ve el nombre. Pueden estar en carpetas; «" + NewFolder + "» ({3})\n"
+            + "está encima de la lista: un texto entra arrastrándolo sobre una, o con «" + MoveTo + "».\n"
             + "«{5}», en el menú del clic derecho, da un número a la entrada: luego {4}\n"
             + "la pegan dondequiera que estés, sin abrir esta ventana.";
         PressKeys = "Pulsa las teclas…";
@@ -412,12 +413,12 @@ static partial class Strings
             "- «" + PinnedPlace + "»: solo las entradas copiadas mantenidas arriba.",
             "- «" + ShortcutsPlace + "»: las entradas con un número, copiadas y guardadas, por número. Un clic en el número de una "
                 + "tarjeta lo cambia o lo quita, aquí y en cualquier otro lugar.",
-            "- «" + SavedTitle + "»: los textos guardados, por nombre. Debajo están sus carpetas.",
+            "- «" + SavedTitle + "»: los textos guardados, por nombre, en sus carpetas.",
             "- «" + SourcesPlace + "»: los programas en los que copiaste, primero el de la copia más reciente, cada uno con su icono y cuántas entradas vienen "
                 + "de él. Un clic en uno muestra solo lo que copiaste allí; un clic en «" + SourcesPlace + "» abre o cierra la lista. "
                 + "Los programas de un servidor Citrix toman todos el nombre de Citrix en este PC, pero cada uno conserva su icono.",
             "El botón en lo alto de la barra lateral la reduce a sus iconos, y le devuelve los nombres: si dejas el puntero "
-                + "sobre un icono, ves su nombre, y cada carpeta muestra la inicial de su nombre. Arrastrando el borde entre la barra y las tarjetas la ensanchas o la "
+                + "sobre un icono, ves su nombre. Arrastrando el borde entre la barra y las tarjetas la ensanchas o la "
                 + "estrechas; más estrecha de lo que puede, se reduce a los iconos.",
             "## Tipos de entrada",
             "Las pestañas sobre las tarjetas (" + AllKinds + ", " + TextKinds + ", " + CodeKinds + ", " + LinkKinds + ", "
@@ -529,33 +530,24 @@ static partial class Strings
 
             "# Carpetas",
             "Cuando los textos guardados son muchos puedes reunirlos en carpetas, y las carpetas en otras carpetas. Están "
-                + "en la barra lateral, bajo «" + SavedTitle + "», y entre las tarjetas, como en el Explorador de archivos: «"
-                + SavedTitle + "» muestra sus carpetas y luego los textos fuera de las carpetas, una carpeta las carpetas y los "
-                + "textos que contiene directamente, no los de las carpetas que tiene dentro. La búsqueda mira también dentro "
-                + "de las carpetas.",
+                + "en «" + SavedTitle + "», como en el Explorador de archivos: cada carpeta con las carpetas que tiene dentro y luego "
+                + "sus textos, y al final los textos fuera de todas. La búsqueda muestra solo lo que encuentra, en sus carpetas.",
             "## Crearlas y abrirlas",
             "- «" + NewFolder + "» está en el extremo derecho de las pestañas de tipos, encima de los textos guardados, "
                 + "y en el menú del clic derecho de una carpeta "
                 + "(" + Key(Keys.Control | Keys.Shift | MainForm.NewKey) + "): nace dentro de la carpeta "
-                + "mostrada, pero en su ventana puedes elegir dónde ponerla.",
+                + "seleccionada, pero en su ventana puedes elegir dónde ponerla.",
             "- En la ventana de un texto, al final del menú de su carpeta, «" + NewFolder + "» crea una al momento y "
                 + "pone el texto en ella.",
-            "- La tarjeta de una carpeta la abre con un doble clic o Intro, como un clic en su fila de la barra lateral.",
-            "- Sobre las tarjetas de una carpeta está la ruta desde «" + SavedTitle + "»: un clic en una carpeta antes de su "
-                + "nombre vuelve allí (" + BackKeyName + " o " + Key(MainForm.UpKeys) + " suben una); lo que arrastras sobre "
-                + "una de ellas va allí.",
-            "- La flecha del extremo derecho de una carpeta que contiene otras la abre y la cierra; la de «" + SavedTitle
-                + "» las muestra o las oculta todas. Un clic en la fila hace lo mismo si ya es la que se muestra, y la abre si está cerrada. El número dice cuántos textos hay en la carpeta misma, no en las "
-                + "que tiene dentro; el de «" + SavedTitle + "», los que están fuera de las carpetas. Abiertas o cerradas, "
-                + "las encuentras como las dejaste.",
+            "- Un clic en una carpeta, o Intro, la abre y la cierra; también las flechas, " + SideArrowsName + ". Cerrada, dice "
+                + "cuántos textos contiene, incluidos los de las carpetas que tiene dentro. Las encuentras como las dejaste.",
             "## Mover textos y carpetas",
-            "- La tarjeta de un texto guardado, o una carpeta con todo lo que contiene, de la barra o de las tarjetas, se "
-                + "arrastra sobre una carpeta de la barra o sobre la tarjeta de una carpeta; soltada sobre «" + SavedTitle
-                + "», sale de las carpetas.",
+            "- Un texto guardado, o una carpeta con todo lo que contiene, se arrastra sobre una carpeta, o sobre un texto que "
+                + "está en ella; soltado debajo de todos, o sobre «" + SavedTitle + "» en la barra lateral, sale de las carpetas.",
             "- «" + MoveTo + "», en el menú de un texto guardado o de una carpeta, hace lo mismo. La "
                 + "misma elección está en la ventana donde lo escribes, a la izquierda de los botones.",
             "## Renombrarlas y eliminarlas",
-            "- En el menú del clic derecho de una carpeta, en la barra o entre las tarjetas, «" + RenameDots + "» cambia su nombre o su lugar y «" + Delete
+            "- En el menú del clic derecho de una carpeta, «" + RenameDots + "» cambia su nombre o su lugar y «" + Delete
                 + "» quita solo la carpeta: lo que contenía, textos y carpetas, sube a la carpeta que la contenía, o queda "
                 + "entre los guardados fuera de las carpetas.",
             "- El nombre de una carpeta no puede contener «" + Texts.Separator + "».",
@@ -593,6 +585,7 @@ static partial class Strings
             "F1\tAbre esta guía.",
             ArrowsName + "\tRecorre las entradas, o los lugares de la barra lateral.",
             Key(Keys.Control | MainForm.AllKey) + "\tSelecciona todas las tarjetas; Ctrl o " + ShiftName + " con un clic, varias.",
+            SideArrowsName + "\tEn «" + SavedTitle + "», abre o cierra una carpeta.",
             EnterKeyName + "\tElige la entrada y vuelve a la ventana de partida.",
             EscapeKeyName + "\tVuelve a la ventana de partida sin elegir; con varias tarjetas seleccionadas, a una sola.",
             Key(Keys.Control | MainForm.SearchKey) + "\tLleva el cursor al cuadro de búsqueda.",
